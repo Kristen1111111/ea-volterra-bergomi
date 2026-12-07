@@ -1,0 +1,25 @@
+\input{00_preambule.tex}
+
+\title{\textbf{Modèles de Volterra-Bergomi et structure par terme\\ du skew ATM du S\&P~500}\\[0.6em]
+\large Projet 3 de l'EA \emph{Finance quantitative : modèles, données et apprentissage} (APM\_51180)}
+\author{Matthis Moraisin \and Kristen Boitier \and Jules Steinmann \and Justin Hillard\\[0.4em]
+\small Encadrant : Eduardo Abi Jaber, École polytechnique}
+\date{Décembre 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent Nous comparons quatre modèles de volatilité de Volterra-Bergomi, qui ne diffèrent que par leur noyau (rough, path-dependent, one-factor et two-factor), sur la structure par terme du skew ATM moyen du SPX, de une semaine à deux ans et demi. Au premier ordre en vol de vol, le skew de chaque modèle est une forme paramétrique simple : seules les formes à échelle de temps courte ajustent toute la plage, et la loi puissance du modèle rough échoue. Nous simulons ensuite le facteur gaussien de volatilité (Cholesky exact, schémas d'Euler), construisons un pricer Monte-Carlo exact pour la loi jointe du facteur et du brownien, et calibrons les quatre modèles complets. Les effets non linéaires en vol de vol rapprochent les noyaux, à des erreurs de 1,6 à 3,0\,\% ; le two-factor offre le meilleur compromis entre ajustement et coût numérique.
+\end{abstract}
+
+\tableofcontents
+\newpage
+
+\input{01_intro_partie1.tex}
+\input{02_partie2.tex}
+\input{03_partie3.tex}
+\input{04_partie4.tex}
+\input{05_conclusion_annexes.tex}
+
+\end{document}

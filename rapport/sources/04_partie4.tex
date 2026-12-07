@@ -1,0 +1,124 @@
+%======================================================================
+\section{Calibration des modèles Volterra-Bergomi sur le skew ATM moyen}\label{sec:IV}
+%======================================================================
+
+\subsection{Objectif et lien avec la partie I}\label{sec:IV-objectif}
+
+En partie~\ref{sec:I}, nous avons ajusté sur le \skewt{} ATM moyen du SPX quatre formes paramétriques, qui sont les \skewt{}s au premier ordre des quatre noyaux (section~\ref{sec:III-theorie}). Nous calibrons ici sur les mêmes données les quatre modèles complets de la partie~\ref{sec:III}, dont le \skewt{} est calculé par Monte-Carlo. La question est de savoir si le classement de la partie~\ref{sec:I} tient lorsque l'on calibre le modèle complet.
+
+\paragraph{Valeurs fixées.} On garde $\varepsilon=1/52$ et $H_\ell=0{,}45$, valeurs de l'article d'Abi Jaber et Li : une semaine est aussi notre plus courte maturité, et $H_\ell=0{,}45$ donne au facteur lent une échelle $1/\lambda_\ell$ d'environ 140 jours, proche des $5{,}5$ mois trouvés pour $\Stwo$ en partie~\ref{sec:I}. Le \two{} n'a donc que trois paramètres de forme et d'amplitude libres, contre quatre pour $\Stwo$. On garde aussi la variance \fwd{} plate $\xi_0=0{,}04$ de la partie~\ref{sec:III} : nos données ne contiennent pas de niveau de volatilité ATM, et le \skewt{} n'en dépend pas au premier ordre.
+
+\paragraph{Pourquoi calibrer le modèle complet.} Le développement~\eqref{eq:skew1} a deux limites. D'une part, $\rho$ et $\eta$ n'y interviennent que par leur produit. D'autre part, il n'est valable que pour une vol de vol faible, alors que les $\eta$ obtenus en le calibrant sont élevés (jusqu'à $\eta\approx4{,}4$ pour le \one{} avec $\rho=-0{,}7$) et que l'écart entre \skewt{} Monte-Carlo et développement grandit avec $\eta$ (section~\ref{sec:III-res}). Pour chaque noyau, on cherche donc les paramètres $\theta$ qui minimisent l'erreur relative moyenne~\eqref{eq:err} du \skewt{} Monte-Carlo :
+\begin{equation}\label{eq:objectif_calib}
+  \theta^\star=\arg\min_{\theta}\ \frac{1}{n_T}\sum_{i=1}^{n_T}
+  \frac{\big|\,|\skw^{\mathrm{MC}}_{T_i}(\theta)|-\smkt(T_i)\big|}{\smkt(T_i)},
+\end{equation}
+avec $\theta=(\eta,H)$, plus $\eta_\ell$ pour le \two{} et éventuellement $\rho$, sur les deux échantillons de maturités de la partie~\ref{sec:I} : la \emph{plage complète}, de une semaine à $2{,}5$ ans ($n_T=48$), et la \emph{plage courte}, de une semaine à deux mois ($n_T=24$).
+
+\subsection{Méthode}\label{sec:IV-methode}
+
+\paragraph{Skew du modèle.} On utilise le simulateur exact de $(X,W)$ (proposition~\ref{prop:chol}) et le schéma log-Euler~\eqref{eq:logeuler}, avec $N=80\,000$ trajectoires antithétiques et deux grilles de $400$ pas, l'une jusqu'à $0{,}25$ an et l'autre jusqu'à $2{,}5$ ans, pour avoir assez de pas avant les maturités courtes (section~\ref{sec:III-res}). Le \skewt{} de chaque maturité est estimé comme en section~\ref{sec:III-pricer} : prix d'options hors de la monnaie pour cinq log-strikes dans $[-h,h]$ avec $h=0{,}05\sqrt T$, inversion des volatilités implicites, puis pente en $k=0$ d'une régression quadratique, plus stable qu'une différence finie.
+
+\paragraph{Optimisation.} Chaque évaluation de l'objectif~\eqref{eq:objectif_calib} consiste à simuler $N$ trajectoires, calculer le \skewt{} Monte-Carlo à chaque maturité, puis l'erreur relative moyenne au marché ; elle prend de 7 à 15 secondes. La calibration se déroule en quatre étapes.
+\begin{enumerate}
+  \item \emph{Aléas communs.} On tire les variables gaussiennes une seule fois et on réutilise les mêmes pour toutes les évaluations. Sans cela, deux évaluations au même $\theta$ donneraient deux valeurs différentes, et l'optimiseur ne pourrait pas savoir si une baisse de l'erreur vient d'un meilleur $\theta$ ou du hasard du tirage.
+  \item \emph{Point de départ.} On calibre d'abord par moindres carrés la formule au premier ordre~\eqref{eq:skew1}, ce qui prend quelques secondes, et l'on part des paramètres obtenus.
+  \item \emph{Minimisation.} On minimise par une méthode sans gradient (Nelder-Mead), adaptée à un objectif bruité, avec $H$ restreint au domaine de chaque noyau, $\rho\in[-0{,}99\,;-0{,}01]$ s'il est libre, et un budget de 30 à 60 minutes par modèle selon la configuration. L'optimiseur s'arrête presque toujours avant ce budget, après 50 à 360 évaluations.
+  \item \emph{Contrôle.} On recalcule l'erreur des paramètres obtenus avec d'autres aléas et $N=160\,000$. C'est cette erreur de contrôle que l'on retient pour comparer les modèles (section~\ref{sec:IV-bruit}).
+\end{enumerate}
+
+\paragraph{Configurations.} Une configuration fixe une plage, un choix de $\rho$ et un estimateur, et calibre les quatre noyaux. Nous en avons lancé huit, soit environ 8~h~30 de calcul au total (annexe~\ref{app:calib}). Avec l'estimateur décrit ci-dessus, nous avons calibré la plage complète avec $\rho$ fixé à $-0{,}5$, $-0{,}7$ ou $-0{,}9$, puis avec $\rho$ libre, et la plage courte avec $\rho=-0{,}7$. La valeur $\rho=-0{,}7$ est classique pour le SPX et proche de la corrélation de $-0{,}80$ entre rendements du SPX et variations du VIX (section~\ref{sec:I-theorie}). Les trois dernières configurations reprennent la plage complète avec $\rho=-0{,}7$ et $\rho$ libre, et la plage courte avec $\rho=-0{,}7$, avec l'estimateur conditionnel présenté en section~\ref{sec:IV-bruit}.
+
+\subsection{Un premier problème : le surajustement au bruit Monte-Carlo}\label{sec:IV-bruit}
+
+\paragraph{Constat.} Avec l'estimateur direct, les erreurs atteintes pendant l'optimisation sont faibles, mais l'erreur de contrôle est nettement plus grande : jusqu'à près de trois fois sur la plage complète, et plus de trois fois sur la plage courte (figure~\ref{fig:plain_cond}, barres grises).
+
+\paragraph{Explication.} Notons $\widehat{\skw}_T(\theta)$ le \skewt{} estimé par Monte-Carlo et $\skw_T(\theta)$ le vrai \skewt{} du modèle, celui qu'on obtiendrait avec une infinité de trajectoires. On peut écrire
+\begin{equation*}
+  \widehat{\skw}_T(\theta)=\skw_T(\theta)+e_T(\theta),
+\end{equation*}
+où $e_T(\theta)$ est l'erreur Monte-Carlo. Comme les aléas sont fixés, $e_T(\theta)$ n'est plus aléatoire : c'est une fonction de $\theta$ propre au tirage utilisé. L'optimiseur minimise l'écart entre $\widehat{\skw}_T(\theta)$ et le marché, et peut donc trouver des paramètres pour lesquels $e_T(\theta)$ rapproche par hasard le \skewt{} estimé des données. Avec un autre tirage, $e_T(\theta)$ change, cet avantage disparaît, et l'erreur de contrôle remonte : l'optimiseur a ajusté le bruit du tirage, et non le marché.
+
+Ce bruit n'est pas petit. Le \skewt{} est une pente entre volatilités implicites à des prix d'exercice proches, ce qui le rend très sensible à l'erreur Monte-Carlo : en section~\ref{sec:III-res}, l'intervalle de confiance du \skewt{} \rough{} à un an vaut $\pm0{,}015$ pour un \skewt{} de $0{,}26$, soit environ 6\,\%. C'est le même ordre de grandeur que les écarts d'erreur entre noyaux : on ne peut donc pas départager les modèles avec cet estimateur.
+
+\paragraph{Solution : l'estimateur conditionnel.} Plutôt que d'augmenter $N$, ce qui coûte cher pour un gain en $1/\sqrt N$, nous avons utilisé l'estimateur conditionnel de la section~\ref{sec:III-pricer}, à la Romano-Touzi : on ne tire que $W$, et le prix de l'option sachant $W$ est un prix de Black-Scholes. On supprime ainsi le bruit dû à $W^\perp$ et, surtout, chaque trajectoire donne un prix lisse en $k$, si bien que la pente, c'est-à-dire le \skewt, est beaucoup moins bruitée. Cette précision nous a aussi permis d'élargir la plage de prix d'exercice ($h=0{,}1\sqrt T$), ce qui réduit encore le bruit : les deux effets sont mêlés dans la comparaison.
+
+\paragraph{Résultat.} L'estimateur conditionnel réduit nettement l'erreur de contrôle et l'écart entre erreur d'optimisation et erreur de contrôle (figure~\ref{fig:plain_cond}), sauf pour le \rough{} sur la plage complète. Ce cas peut correspondre à un optimum local : un budget de 30 à 60 minutes par modèle ne garantit pas d'atteindre l'optimum global. Dans la suite, on ne compare que des erreurs de contrôle obtenues avec l'estimateur conditionnel ; les calibrations directes ne sont plus utilisées.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{fig_plain_vs_cond.pdf}
+\caption{Erreur relative moyenne des noyaux calibrés avec $\rho=-0{,}7$, pendant l'optimisation et au contrôle (autre tirage, $N=160\,000$), pour l'estimateur direct et l'estimateur conditionnel.}
+\label{fig:plain_cond}
+\end{figure}
+
+\subsection{Comparaison des noyaux}\label{sec:IV-comparaison}
+
+\paragraph{Rôle de $\rho$.} La figure~\ref{fig:rho} compare, avec l'estimateur conditionnel, $\rho$ fixé à $-0{,}7$ et $\rho$ calibré. Laisser $\rho$ libre améliore tous les noyaux, et les valeurs obtenues, entre $-0{,}76$ et $-0{,}87$, sont plausibles et cohérentes avec la corrélation de $-0{,}80$ mesurée en partie~\ref{sec:I}. Les calibrations directes à $\rho$ fixé vont dans le même sens : $\rho=-0{,}5$ est nettement rejeté (erreurs de contrôle de 23 à 37\,\%), $\rho=-0{,}9$ fait mieux ou aussi bien que $-0{,}7$ pour trois noyaux sur quatre (annexe~\ref{app:calib}). Le \skewt{} seul suffit donc à contraindre $\rho$, à condition d'être estimé assez précisément. On retient cette configuration ($\rho$ libre, estimateur conditionnel) comme référence pour la suite.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.55\linewidth]{fig_rho.pdf}
+\caption{Erreur de contrôle sur la plage complète, estimateur conditionnel, $\rho$ fixé à $-0{,}7$ ou calibré.}
+\label{fig:rho}
+\end{figure}
+
+\paragraph{Ajustement.} La figure~\ref{fig:fit} montre le \skewt{} des quatre modèles calibrés sur la plage complète (configuration de référence), avec un zoom sur les maturités courtes et longues, et la figure~\ref{fig:err} leur erreur relative par maturité. Le tableau~\ref{tab:comparaison} compare leur erreur à celle de la formule au premier ordre, c'est-à-dire aux formes de la partie~\ref{sec:I}, avec la même métrique.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\linewidth]{fig_fit.pdf}
+\caption{\Skewt{} ATM de marché (points) et des modèles calibrés (plage complète, $\rho$ libre, estimateur conditionnel), en échelle log-log. Encarts : zooms sur les zones en pointillés.}
+\label{fig:fit}
+
+\vspace{0.6em}
+\includegraphics[width=0.9\linewidth]{fig_err.pdf}
+\caption{Erreur relative par maturité des modèles calibrés (même configuration).}
+\label{fig:err}
+\end{figure}
+
+\begin{table}[htbp]
+\centering\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & rough & path & \one & \two \\
+\midrule
+Plage complète, premier ordre (partie~\ref{sec:I}) & $9{,}0$ & $2{,}0$ & $9{,}9$ & $1{,}0$ \\
+Plage complète, modèle complet (Monte-Carlo) & $1{,}9$ & $2{,}8$ & $3{,}0$ & $1{,}6$ \\
+Plage courte, premier ordre (partie~\ref{sec:I}) & $2{,}2$ & $0{,}6$ & $1{,}3$ & $0{,}5$ \\
+Plage courte, modèle complet (Monte-Carlo) & $1{,}6$ & $1{,}2$ & $1{,}2$ & $1{,}2$ \\
+\bottomrule
+\end{tabular}
+\caption{Erreur relative moyenne (\%). Premier ordre : formes de la partie~\ref{sec:I} ($\Stwo$ avec ses quatre paramètres libres ; avec $\lambda_2$ fixé comme dans le modèle, $1{,}2$\,\% sur la plage complète). Monte-Carlo : erreur de contrôle, estimateur conditionnel, $\rho$ libre (plage complète) ou $\rho=-0{,}7$ (plage courte).}
+\label{tab:comparaison}
+\end{table}
+
+\paragraph{Plage courte.} Les quatre noyaux sont indiscernables ($1{,}2$ à $1{,}6$\,\%). Les formes de la partie~\ref{sec:I} font parfois mieux (jusqu'à $0{,}5$\,\%), mais ces écarts sont sous le seuil de bruit de l'estimateur Monte-Carlo : sur moins de deux mois, les données ne permettent pas de départager les noyaux.
+
+\paragraph{Plage complète.} Le modèle complet améliore surtout le \rough{} et le \one{} (d'environ 10\,\% à 2 ou 3\,\%) : les effets non linéaires en vol de vol (section~\ref{sec:III-res}) donnent à la structure par terme une courbure absente au premier ordre. Pour le \pathd{} et le \two, déjà bons au premier ordre, les écarts restent de l'ordre du bruit de l'estimateur (environ 1\,\%). Le classement se resserre : \two{} ($1{,}6$\,\%) et \rough{} ($1{,}9$\,\%) devant le \pathd{} et le \one{} (environ 3\,\%).
+
+\paragraph{Lecture par maturité.} Le \one{} est trop plat aux maturités les plus courtes ($-9$\,\% à une semaine) et le \pathd{} trop haut aux maturités longues ($+15$\,\% à $2{,}5$ ans). Le saut commun à trois mois (figure~\ref{fig:err}) vient du changement de grille de simulation.
+
+\subsection{Interprétation des paramètres}\label{sec:IV-params}
+
+Le tableau~\ref{tab:params} donne, pour la configuration de référence, les paramètres obtenus au premier ordre (point de départ) et après calibration du modèle complet.
+
+\begin{table}[htbp]
+\centering\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & rough & path & \one & \two \\
+\midrule
+$H$ & $0{,}09 \to 0{,}30$ & $-0{,}20 \to -0{,}10$ & $0{,}39 \to 0{,}39$ & $-0{,}31 \to -0{,}16$ \\
+$\eta$ & $0{,}90 \to 2{,}71$ & $0{,}72 \to 0{,}80$ & $3{,}99 \to 5{,}10$ & $0{,}29 \to 0{,}32$ \\
+$\eta_\ell$ & & & & $3{,}55 \to 2{,}61$ \\
+$\rho$ & $-0{,}73 \to -0{,}76$ & $-0{,}60 \to -0{,}82$ & $-0{,}77 \to -0{,}76$ & $-0{,}58 \to -0{,}87$ \\
+\bottomrule
+\end{tabular}
+\caption{Paramètres calibrés sur la plage complète, $\rho$ libre : premier ordre $\to$ modèle complet.}
+\label{tab:params}
+\end{table}
+
+\paragraph{Échelles de temps.} Pour les noyaux exponentiels, $H$ fixe l'échelle de retour à la moyenne $1/\lambda=\varepsilon/(\frac12-H)$. Elle est stable : environ 64 jours pour le \one{} (61 jours pour $\Sexp$ en partie~\ref{sec:I}), et environ 11 jours pour le facteur rapide du \two, comme pour $\Stwo$ en partie~\ref{sec:I} et proche des dix jours de Guyon et El Amrani \cite{GE22}. L'échelle de temps courte du \skewt{} est donc un résultat robuste, indépendant de la méthode de calibration.
+
+\paragraph{Exposant des noyaux en loi puissance.} Pour le \rough{} et le \pathd, $H$ bouge beaucoup : celui du \rough{} passe de $0{,}09$ à $0{,}30$. Au premier ordre, la décroissance du \skewt{} est entièrement portée par $H$ ; dans le modèle complet, une partie de la courbure vient de la vol de vol, et $H$ s'ajuste en conséquence. Comme en partie~\ref{sec:I}, où $H$ dépendait de la plage de maturités, le $H$ calibré sur le \skewt{} seul n'est donc pas un paramètre structurel : il ne faut pas le lire comme une mesure de la rugosité de la volatilité, ce que confirme l'observation d'Abi Jaber et Li rappelée en section~\ref{sec:III-theorie}.

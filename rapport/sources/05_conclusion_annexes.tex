@@ -1,0 +1,139 @@
+%======================================================================
+\section*{Conclusion et ouverture}\label{sec:conclusion}
+\addcontentsline{toc}{section}{Conclusion et ouverture}
+%======================================================================
+
+\paragraph{Réponse à la question posée.} Le \skewt{} ATM moyen du SPX, de une semaine à $2{,}5$ ans, n'est pas une loi puissance unique : sa pente en log-log passe de $-0{,}27$ à $-0{,}53$, et il reste fini aux maturités courtes. Il demande une échelle de temps courte, d'une semaine à dix jours, et une mémoire plus longue, portée soit par une loi puissance décalée, soit par un second facteur lent.
+\begin{itemize}
+\item \emph{Au premier ordre} (partie~\ref{sec:I}), seuls le \two{} ($1{,}0$\,\%) et le \pathd{} ($2{,}0$\,\%) ajustent toute la plage, et seul le \pathd{} extrapole des maturités courtes vers les longues. Le \rough{} et le \one{} échouent (9 à 10\,\%).
+\item \emph{Pour le modèle complet} (partie~\ref{sec:IV}), les effets non linéaires en vol de vol rapprochent les quatre noyaux : \two{} $1{,}6$\,\%, \rough{} $1{,}9$\,\%, \pathd{} $2{,}8$\,\%, \one{} $3{,}0$\,\%, avec $\rho$ calibré entre $-0{,}76$ et $-0{,}87$. Ces écarts sont proches du bruit Monte-Carlo, d'environ 1\,\%. Le \rough{} ne doit cependant son bon score qu'à un $H=0{,}30$ très éloigné des valeurs rugueuses, et le $H$ calibré sur le \skewt{} seul n'est pas un paramètre structurel.
+\item \emph{Sur le plan numérique} (parties~\ref{sec:II} et~\ref{sec:III}), les noyaux bornés sont nettement plus simples : EULER~2 et~3 y sont fiables, les noyaux exponentiels sont markoviens, et le \skewt{} de maturité nulle est fini. Le \rough{} exige le simulateur exact, et le schéma log-Euler n'y converge pas aux maturités les plus courtes.
+\end{itemize}
+Le \two{} est donc le meilleur compromis entre qualité d'ajustement et coût numérique, et le \pathd{} le plus robuste hors échantillon. Cela rejoint la conclusion d'Abi Jaber et Li \cite{AJL} : des modèles non rugueux, markoviens ou à mémoire décalée, font au moins aussi bien que le rough Bergomi.
+
+\paragraph{Limites.} Le simulateur exact coûte $O(n^3)$ par jeu de paramètres, ce qui limite le nombre d'évaluations en calibration. Le schéma log-Euler reste biaisé aux maturités les plus courtes, surtout pour le \rough. Le bruit Monte-Carlo, d'environ 1\,\% même avec l'estimateur conditionnel, empêche de départager les noyaux sur la plage courte. Enfin, nous n'avons calibré que le \skewt{} ATM moyen, avec $\xi_0$, $H_\ell$ et la largeur des prix d'exercice fixés : la calibration sur la surface de volatilité complète, prévue au départ, n'a pas été faite.
+
+\paragraph{Pistes d'exploration.} Nous n'avons pas eu le temps d'explorer les pistes suivantes. Chacune répond à l'une des limites ci-dessus et prolongerait naturellement ce travail.
+\begin{itemize}
+\item \emph{Un meilleur schéma pour le \rough.} Le biais des schémas d'Euler vient presque entièrement du dernier pas, où le noyau est singulier. On pourrait simuler exactement la contribution de ce pas et garder EULER~2 pour les pas plus anciens : on obtiendrait un schéma presque exact sans le coût en $O(n^3)$ de Cholesky.
+\item \emph{Plus de deux échelles de temps.} Le \two{} est le meilleur modèle, et le \skewt{} montre au moins deux régimes, sans doute davantage. On pourrait ajouter une troisième exponentielle et mesurer si l'erreur baisse nettement. En poussant l'idée plus loin, on pourrait calibrer une somme de nombreuses exponentielles à poids libres, c'est-à-dire un noyau non paramétrique : les données choisiraient elles-mêmes la forme du noyau.
+\item \emph{Plus d'information en calibration.} Le \skewt{} ATM seul ne permet pas de séparer $\rho$, $\eta$ et $H$. En ajoutant le niveau de volatilité et la courbure du \smilet, ou mieux toute la surface de volatilité, on pourrait identifier chaque paramètre, et calibrer aussi $\xi_0$ et $H_\ell$, aujourd'hui fixés.
+\item \emph{D'autres données.} Nous n'avons utilisé qu'un \skewt{} moyen du SPX. On pourrait refaire l'analyse sur des \skewt{}s journaliers et sur d'autres indices (Euro Stoxx 50, DAX), comme Guyon et El Amrani \cite{GE22}, pour savoir si nos deux échelles de temps, d'environ dix jours et cinq mois, sont propres au SPX ou générales.
+\end{itemize}
+
+\begin{thebibliography}{9}\small\setlength{\itemsep}{1pt}
+\bibitem{AJcours} E.~Abi Jaber, \og Volterra processes: some theory\fg{}, notes du cours \emph{Fractional and Volterra processes in finance}, chapitre~1.
+\bibitem{AJL} E.~Abi Jaber et S.~Li, \og Volatility models in practice: rough, path-dependent or Markovian?\fg{}, \emph{Mathematical Finance}, 2025, arXiv:2401.03345.
+\bibitem{Bergomi05} L.~Bergomi, \og Smile dynamics II\fg{}, \emph{Risk}, 2005.
+\bibitem{BG12} L.~Bergomi et J.~Guyon, \og Stochastic volatility's orderly smiles\fg{}, \emph{Risk}, 2012.
+\bibitem{DDMS23} J.~Delemotte, S.~De~Marco et F.~Segonne, \og Yet another analysis of the SP500 at-the-money skew: crossover of different power-law behaviours\fg{}, SSRN~4428407, 2023.
+\bibitem{GJR18} J.~Gatheral, T.~Jaisson et M.~Rosenbaum, \og Volatility is rough\fg{}, \emph{Quantitative Finance}, vol.~18, n\textsuperscript{o}~6, 2018.
+\bibitem{GE22} J.~Guyon et M.~El~Amrani, \og Does the term-structure of equity at-the-money skew really follow a power law?\fg{}, SSRN~4174538, 2022.
+\bibitem{MP18} R.~McCrickerd et M.~S.~Pakkanen, \og Turbocharging Monte Carlo pricing for the rough Bergomi model\fg{}, \emph{Quantitative Finance}, vol.~18, n\textsuperscript{o}~11, 2018.
+\bibitem{RT97} M.~Romano et N.~Touzi, \og Contingent claims and market completeness in a stochastic volatility model\fg{}, \emph{Mathematical Finance}, vol.~7, n\textsuperscript{o}~4, 1997.
+\end{thebibliography}
+
+\clearpage
+\phantomsection
+\addcontentsline{toc}{section}{Annexes}
+\begin{center}{\LARGE\bfseries Annexes}\end{center}
+\vspace{1em}
+%======================================================================
+\appendix
+\renewcommand{\thesection}{\Alph{section}}
+\section{Poids des schémas d'Euler}\label{app:euler}
+%======================================================================
+
+Les poids $w^i_j$ des schémas EULER~2 et~3 (section~\ref{sec:II-simu}) s'expriment à l'aide des intégrales du noyau sur un pas, entre les âges $b=t_i-t_j$ et $a=t_i-t_{j-1}$ du choc $j$. Elles sont explicites pour les quatre noyaux (tableau~\ref{tab:poids}). Pour le \two, on écrit $K=\sum_kc_ke^{-\lambda_kt}$ avec $(c_1,\lambda_1)=(\eta\varepsilon^{H-1/2},\lambda)$ et $(c_2,\lambda_2)=(\eta_\ell\varepsilon^{H_\ell-1/2},\lambda_\ell)$ ; le \one{} correspond au seul premier terme.
+
+\begin{table}[H]
+\centering\small
+\renewcommand{\arraystretch}{2}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Noyau & $\displaystyle\int_b^aK(u)\dd u$ & $\displaystyle\int_b^aK(u)^2\dd u$\\
+\midrule
+rough ($\delta=0$), \pathd{} ($\delta=\varepsilon$) & $\eta\,\dfrac{(a+\delta)^{H+1/2}-(b+\delta)^{H+1/2}}{H+\frac12}$ & $\eta^2\,\dfrac{(a+\delta)^{2H}-(b+\delta)^{2H}}{2H}$\\
+\one, \two & $\displaystyle\sum_kc_k\,\frac{e^{-\lambda_kb}-e^{-\lambda_ka}}{\lambda_k}$ & $\displaystyle\sum_{k,l}c_kc_l\,\frac{e^{-(\lambda_k+\lambda_l)b}-e^{-(\lambda_k+\lambda_l)a}}{\lambda_k+\lambda_l}$\\
+\bottomrule
+\end{tabular}
+\caption{Intégrales du noyau sur un pas. Pour le \pathd, si $H=-\frac12$ (resp. $H=0$), la première (resp. la seconde) intégrale vaut $\eta\log\frac{a+\varepsilon}{b+\varepsilon}$ (resp. $\eta^2\log\frac{a+\varepsilon}{b+\varepsilon}$).}
+\label{tab:poids}
+\end{table}
+
+%======================================================================
+\section{Code}\label{app:code}
+%======================================================================
+
+Le code est rendu avec ce rapport dans le dépôt \url{https://github.com/Kristen1111111/ea-volterra-bergomi}, organisé selon les quatre parties.
+{\sloppy
+\begin{itemize}
+\item \texttt{partie1\_skew\_empirique/}\,: faits stylisés du S\&P~500 et du VIX (\texttt{market\_stylized\_facts.ipynb}) ; ajustement des formes paramétriques, tableaux~\ref{tab:I-err} et~\ref{tab:I-params}, figures~\ref{fig:I-fits} et~\ref{fig:I-oos} (\texttt{partie1\_skew\_fits.ipynb}).
+\item \texttt{partie2\_simulation/} : covariances exactes, Cholesky, schémas EULER~1, 2 et~3, tests de la partie~\ref{sec:II}.
+\item \texttt{partie3\_pricer/} : bibliothèque du \pricer{} (\texttt{vb\_pricer\_lib.py} : noyaux, simulateur exact, log-Euler, estimateurs direct et conditionnel, \skewt{} au premier ordre) et notebook des tests de la partie~\ref{sec:III}.
+\item \texttt{partie4\_calibration/} : script de calibration (\texttt{run\_calibration.py}), lancements des huit configurations (\texttt{run\_all.bat}, \texttt{run\_all\_cond.bat}), résultats bruts (\texttt{results/}), notebook de synthèse et scripts des figures de la partie~\ref{sec:IV}.
+\item \texttt{data/} : \skewt{} ATM moyen du SPX, partagé par les parties~\ref{sec:I} et~\ref{sec:IV}.
+\end{itemize}\par}
+Les notebooks s'exécutent de haut en bas depuis leur dossier ; le \texttt{README} détaille les dépendances.
+
+%======================================================================
+
+\clearpage
+\section{Tableau complet des calibrations}\label{app:calib}
+%======================================================================
+
+Le tableau~\ref{tab:calib-complet} donne les huit configurations de la partie~\ref{sec:IV} : erreur relative moyenne atteinte pendant l'optimisation, erreur de contrôle (autre tirage, $N=160\,000$) et paramètres calibrés. L'estimateur direct utilise $h=0{,}05\sqrt T$, l'estimateur conditionnel $h=0{,}1\sqrt T$ ; toutes les configurations utilisent $N=80\,000$ trajectoires et $\xi_0=0{,}04$.
+
+\begin{table}[H]
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lllllll@{}}
+\toprule
+Plage & $\rho$ & Estimateur & Noyau & Optim. (\%) & Contrôle (\%) & Paramètres calibrés\\
+\midrule
+Complète & $-0{,}5$ & direct & rough & 27{,}3 & 37{,}3 & $\eta=1{,}50$, $H=0{,}11$\\
+ & &  & path & 16{,}9 & 22{,}9 & $\eta=1{,}04$, $H=-0{,}19$\\
+ & &  & \one & 17{,}9 & 23{,}0 & $\eta=6{,}91$, $H=0{,}32$\\
+ & &  & \two & 16{,}9 & 22{,}8 & $\eta=0{,}34$, $H=-0{,}34$, $\eta_\ell=5{,}17$\\
+\addlinespace
+Complète & $-0{,}7$ & direct & rough & 4{,}6 & 5{,}9 & $\eta=3{,}34$, $H=0{,}34$\\
+ & &  & path & 3{,}9 & 7{,}2 & $\eta=1{,}13$, $H=-0{,}05$\\
+ & &  & \one & 2{,}7 & 6{,}6 & $\eta=5{,}13$, $H=0{,}39$\\
+ & &  & \two & 2{,}4 & 6{,}5 & $\eta=1{,}49$, $H=0{,}20$, $\eta_\ell=3{,}00$\\
+\addlinespace
+Complète & $-0{,}9$ & direct & rough & 7{,}6 & 7{,}8 & $\eta=1{,}01$, $H=0{,}13$\\
+ & &  & path & 2{,}6 & 4{,}2 & $\eta=0{,}64$, $H=-0{,}13$\\
+ & &  & \one & 5{,}8 & 6{,}6 & $\eta=3{,}72$, $H=0{,}39$\\
+ & &  & \two & 1{,}9 & 3{,}4 & $\eta=0{,}19$, $H=-0{,}29$, $\eta_\ell=2{,}56$\\
+\addlinespace
+Complète & libre & direct & rough & 7{,}4 & 7{,}7 & $\eta=1{,}00$, $H=0{,}15$, $\rho=-0{,}94$\\
+ & &  & path & 2{,}2 & 2{,}9 & $\eta=0{,}54$, $H=-0{,}15$, $\rho=-0{,}99$\\
+ & &  & \one & 2{,}5 & 6{,}5 & $\eta=5{,}47$, $H=0{,}39$, $\rho=-0{,}68$\\
+ & &  & \two & 1{,}4 & 1{,}9 & $\eta=0{,}21$, $H=-0{,}24$, $\eta_\ell=2{,}26$, $\rho=-0{,}99$\\
+\addlinespace
+Courte & $-0{,}7$ & direct & rough & 2{,}0 & 8{,}2 & $\eta=3{,}40$, $H=0{,}34$\\
+ & &  & path & 2{,}3 & 7{,}4 & $\eta=1{,}89$, $H=0{,}10$\\
+ & &  & \one & 2{,}3 & 7{,}6 & $\eta=4{,}10$, $H=0{,}31$\\
+ & &  & \two & 2{,}3 & 7{,}5 & $\eta=0{,}25$, $H=-0{,}17$, $\eta_\ell=4{,}46$\\
+\addlinespace
+Complète & $-0{,}7$ & cond. & rough & 6{,}6 & 7{,}3 & $\eta=2{,}57$, $H=0{,}27$\\
+ & &  & path & 3{,}6 & 4{,}1 & $\eta=1{,}59$, $H=0{,}03$\\
+ & &  & \one & 4{,}0 & 4{,}3 & $\eta=5{,}82$, $H=0{,}39$\\
+ & &  & \two & 3{,}4 & 4{,}1 & $\eta=0{,}16$, $H=-0{,}30$, $\eta_\ell=4{,}93$\\
+\addlinespace
+Complète & libre & cond. & rough & 1{,}3 & 1{,}9 & $\eta=2{,}71$, $H=0{,}30$, $\rho=-0{,}76$\\
+ & &  & path & 2{,}4 & 2{,}8 & $\eta=0{,}80$, $H=-0{,}10$, $\rho=-0{,}82$\\
+ & &  & \one & 2{,}7 & 3{,}0 & $\eta=5{,}10$, $H=0{,}39$, $\rho=-0{,}76$\\
+ & &  & \two & 1{,}1 & 1{,}6 & $\eta=0{,}32$, $H=-0{,}16$, $\eta_\ell=2{,}61$, $\rho=-0{,}87$\\
+\addlinespace
+Courte & $-0{,}7$ & cond. & rough & 0{,}6 & 1{,}6 & $\eta=4{,}19$, $H=0{,}36$\\
+ & &  & path & 0{,}6 & 1{,}2 & $\eta=1{,}89$, $H=0{,}08$\\
+ & &  & \one & 0{,}8 & 1{,}2 & $\eta=4{,}51$, $H=0{,}32$\\
+ & &  & \two & 0{,}6 & 1{,}2 & $\eta=0{,}21$, $H=-0{,}23$, $\eta_\ell=4{,}84$\\
+\bottomrule
+\end{tabular}
+\caption{Les huit calibrations. La configuration de référence est la plage complète, $\rho$ libre, estimateur conditionnel.}
+\label{tab:calib-complet}
+\end{table}
+
+%======================================================================

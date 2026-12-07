@@ -1,0 +1,64 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage[a4paper,margin=2.4cm]{geometry}
+\usepackage{amsmath,amsthm}
+\usepackage{newpxtext,newpxmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{caption}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{needspace}
+\usepackage{float}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figs/}}
+\captionsetup{font=small,labelfont=bf,labelsep=period}
+\setlength{\parskip}{0.3em}
+\frenchsetup{StandardLists=true}
+\setlist{itemsep=1pt,topsep=3pt}
+\setlist[itemize]{label=\textbullet}
+\setlist[itemize]{label=\textbullet}
+
+% Numérotation : parties en chiffres romains, sous-parties I.1, I.2...
+\renewcommand{\thesection}{\Roman{section}}
+\renewcommand{\thesubsection}{\thesection.\arabic{subsection}}
+\numberwithin{equation}{section}
+
+% Énoncés
+\theoremstyle{plain}
+\newtheorem{proposition}{Proposition}
+
+% Notations communes
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\F}{\mathcal{F}}
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\dt}{\Delta t}
+\newcommand{\skw}{\mathcal{S}}          % skew ATM signé, S_T = d sigma / dk en k = 0
+\newcommand{\smkt}{s_{\mathrm{mkt}}}    % |skew| de marché
+% Formes paramétriques de la partie I
+\newcommand{\Sexp}{S_{\exp}}
+\newcommand{\Stwo}{S_{2\exp}}
+\newcommand{\Sfrac}{S_{\mathrm{frac}}}
+\newcommand{\Sshift}{S_{\mathrm{shifted}}}
+% Termes anglais d'usage courant en finance quantitative (laissés droits dans tout le rapport)
+\newcommand{\rough}{rough}
+\newcommand{\pathd}{path-dependent}
+\newcommand{\one}{one-factor}
+\newcommand{\two}{two-factor}
+\newcommand{\skewt}{skew}
+\newcommand{\Skewt}{Skew}
+\newcommand{\smilet}{smile}
+\newcommand{\smilest}{smiles}
+\newcommand{\Smilest}{Smiles}
+\newcommand{\pricer}{pricer}
+\newcommand{\Pricer}{Pricer}
+\newcommand{\fwd}{forward}
+\newcommand{\mny}{moneyness}

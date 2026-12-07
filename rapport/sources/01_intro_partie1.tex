@@ -1,0 +1,178 @@
+%======================================================================
+\section*{Introduction}
+\addcontentsline{toc}{section}{Introduction}
+%======================================================================
+
+Sur le marché des options sur l'indice S\&P~500 (SPX), la volatilité implicite dépend du prix d'exercice : les puts hors de la monnaie se traitent plus cher que les calls, et cette pente, le \skewt{} à la monnaie (ATM), décroît avec la maturité. La forme de cette décroissance est un test exigeant pour un modèle de volatilité, car elle reflète directement la façon dont la volatilité garde la mémoire de ses chocs passés.
+
+Les modèles de Volterra-Bergomi étudiés par Abi Jaber et Li \cite{AJL} rendent cette mémoire explicite. La variance y est l'exponentielle d'un facteur gaussien $X_t=\int_0^tK(t-s)\dd W_s$, et toute la dynamique est portée par le noyau $K$. Un même cadre contient ainsi le modèle de Bergomi à un ou deux facteurs (noyaux exponentiels, markoviens), le rough Bergomi (noyau en loi puissance, singulier en zéro) et un modèle \pathd{} intermédiaire (loi puissance décalée). Ces quatre noyaux sont au c\oe ur du projet.
+
+\paragraph{Question posée.} Quel noyau reproduit le mieux la structure par terme du \skewt{} ATM du SPX, de une semaine à deux ans et demi, et à quel coût numérique ?
+
+\paragraph{Démarche.} Le rapport suit les étapes du projet.
+\begin{itemize}
+\item La partie~\ref{sec:I} mesure le \skewt{} ATM moyen du SPX et lui ajuste quatre formes paramétriques, qui sont les \skewt{}s au premier ordre en vol de vol des quatre noyaux.
+\item La partie~\ref{sec:II} étudie le facteur gaussien $X$ : propriétés selon le noyau, simulation exacte par Cholesky et schémas d'Euler.
+\item La partie~\ref{sec:III} construit le modèle complet et un \pricer{} Monte-Carlo, valide ce \pricer{} et mesure ses biais, puis confronte le \skewt{} simulé au développement au premier ordre.
+\item La partie~\ref{sec:IV} calibre les quatre modèles complets sur le \skewt{} de marché et compare le résultat aux formes de la partie~\ref{sec:I}.
+\end{itemize}
+La conclusion répond à la question posée et propose des pistes. Les annexes regroupent les poids des schémas d'Euler, le tableau complet des calibrations et l'organisation du code.
+
+\paragraph{Conventions.} Nous suivons celles d'Abi Jaber et Li, qui sont aussi celles de nos notebooks. La vol de vol, notée $\eta$ (et $\eta_\ell$ pour le facteur lent du \two), est incluse dans le noyau, sans le facteur $1/\Gamma(H+\frac12)$ du cours. On fixe $\varepsilon=1/52$ (une semaine) et $H_\ell=0{,}45$. Le \skewt{} ATM signé est noté $\skw_T$ et sa valeur absolue $s(T)=|\skw_T|$. Les noyaux sont désignés par leur nom anglais : rough, \pathd{} (ou path), \one{} et \two.
+
+%======================================================================
+\section{Skew ATM empirique et formes paramétriques}\label{sec:I}
+%======================================================================
+
+\subsection{Théorie : le skew ATM et ses formes paramétriques}\label{sec:I-theorie}
+
+Le \skewt{} ATM mesure la pente du \smilet{} de volatilité implicite au niveau du \fwd. Sa décroissance avec la maturité dépend directement de la mémoire de la volatilité.
+
+\paragraph{Définition.} Pour une maturité $T$, on repère les prix d'exercice par rapport au prix \fwd{} $F_T$, c'est-à-dire le prix de livraison convenu aujourd'hui pour échanger le SPX en $T$, fixé de sorte que le contrat \fwd{} ait une valeur nulle à sa signature. Par absence d'arbitrage, avec $r$ le taux sans risque et $q$ le rendement des dividendes,
+\begin{equation}\label{eq:forward}
+F_T=S_0\,e^{(r-q)T}.
+\end{equation}
+En pratique, on estime $F_T$ par la parité call-put $C-P=D_T(F_T-K)$, où $D_T$ est le facteur d'actualisation. On repère alors un prix d'exercice par sa log-\mny{} $k=\log(K/F_T)$, nulle à la monnaie \fwd, négative pour les prix d'exercice bas et positive pour les hauts. Ce centrage rend les \smilest{} comparables d'une maturité à l'autre. En notant $\sigma(T,k)$ la volatilité implicite, le \skewt{} ATM est la pente du \smilet{} à la monnaie \fwd, $\skw_T=\partial_k\sigma(T,0)$, que l'on étudie en valeur absolue :
+\begin{equation}\label{eq:skewdef}
+s(T)=|\skw_T|=\Big|\frac{\partial\sigma}{\partial k}(T,0)\Big| .
+\end{equation}
+
+Sur le SPX, cette pente est négative : la volatilité implicite décroît avec $k$, si bien que les puts hors de la monnaie ($k<0$) se traitent à une volatilité implicite plus élevée que les calls hors de la monnaie ($k>0$). Ce signe traduit la corrélation négative entre l'indice et sa volatilité, qui monte quand le marché baisse : sur nos données, de 2015 à 2025, la corrélation entre les rendements quotidiens du SPX et les variations du VIX vaut $-0{,}80$. S'y ajoute la demande de protection contre les baisses. Dans les modèles de la partie~\ref{sec:III}, ce signe est porté par la corrélation $\rho<0$ entre le sous-jacent et le facteur de volatilité.
+
+Le \smilet{} d'un indice actions est donc davantage un \skewt{} qu'un \smilet{} en U. Il décroît sur presque toute la plage de prix d'exercice, et son éventuel minimum se situe à droite du \fwd, pour des calls très hors de la monnaie.
+
+Cette pente se mesure directement sur les prix de marché, sans modèle de dynamique : on inverse la formule de Black-Scholes sur les prix cotés pour obtenir $\sigma$, puis on estime la pente du \smilet{} en $k=0$. Black-Scholes ne sert ici que de convention de cotation. En calculant cette pente pour chaque maturité, on obtient la structure par terme du \skewt{} ATM, $T\mapsto s(T)$, au sens où l'on parle de structure par terme des taux. Sur le SPX, elle décroît de $1{,}42$ à une semaine à $0{,}19$ à $2{,}5$ ans : le \smilet{} est très pentu aux maturités courtes et s'aplatit aux longues. C'est la forme de cette décroissance qui renseigne sur la mémoire de la volatilité, et qui fait l'objet de cette partie.
+
+\paragraph{D'où viennent les formes paramétriques.} Dans un modèle de Volterra-Bergomi (partie~\ref{sec:III}), le premier terme du développement de Bergomi et Guyon en vol de vol \cite{BG12,GE22} donne le \skewt{} ATM en fonction du noyau $K$, pour une courbe de variance \fwd{} plate :
+\begin{equation}\label{eq:skew1}
+s(T)\underset{\eta\to0}{\approx}\frac{|\rho|}{2T^2}\int_0^T(T-v)\,K(v)\dd v .
+\end{equation}
+Cette formule est établie en section~\ref{sec:III-theorie}. Chaque noyau est proportionnel à sa vol de vol : $K=\eta\,k_H$, où la forme $k_H$ dépend des autres paramètres du noyau ($H$, $\varepsilon$) mais pas de $\eta$ ; le \two{} a deux amplitudes, $K=\eta\,k_H+\eta_\ell\,k_{H_\ell}$. Au premier ordre, la corrélation n'apparaît donc qu'à travers les produits $\rho\eta$ (et $\rho\eta_\ell$), et le niveau de variance disparaît. Le \skewt{} est linéaire en $K$, donc une somme de noyaux donne une somme de \skewt{}s. En appliquant \eqref{eq:skew1} aux quatre noyaux, définis en partie~\ref{sec:II}, on obtient les quatre formes testées (tableau~\ref{tab:formes}). Dans chaque forme, la constante $c$ vaut $|\rho|\eta$ multipliée par une fonction connue de $H$ : une fois $H$ fixé par $\lambda$ ou $\beta$, $c$ est entièrement déterminée par le produit $|\rho|\eta$. Ce produit étant inconnu, on laisse $c$ libre (une constante par facteur pour $\Stwo$) ; c'est la seule trace de $\rho$ et $\eta$ dans les formes. Les paramètres $(c,\lambda,\beta)$ sont ajustés sur le \skewt{} de marché (section~\ref{sec:I-methode}). On note
+\[
+\varphi(x)=1-\frac{1-e^{-x}}{x}.
+\]
+
+\begin{table}[htbp]
+\centering\small
+\renewcommand{\arraystretch}{1.6}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.2cm}>{\raggedright\arraybackslash}p{3.5cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{4.6cm}@{}}
+\toprule
+Forme & Noyau associé & Paramètres ajustés et lien avec le noyau & Formule obtenue par \eqref{eq:skew1}\\
+\midrule
+$\Sexp$ (\one) & $\eta\,\varepsilon^{H-\frac12}e^{-\lambda_1v}$ & $\lambda_1=\dfrac{1/2-H}{\varepsilon}$, \ $c_1=\dfrac{|\rho|\eta\,\varepsilon^{H-1/2}}{2\lambda_1}$ & $\dfrac{c_1}{T}\,\varphi(\lambda_1T)$\\
+$\Stwo$ (\two) & $\eta\,\varepsilon^{H-\frac12}e^{-\lambda_1v}+\eta_\ell\,\varepsilon^{H_\ell-\frac12}e^{-\lambda_2v}$ & idem pour $(c_1,\lambda_1)$ ; $(c_2,\lambda_2)$ avec $\eta_\ell$ et $H_\ell$ & $\dfrac{c_1}{T}\,\varphi(\lambda_1T)+\dfrac{c_2}{T}\,\varphi(\lambda_2T)$\\
+$\Sfrac$ (rough) & $\eta\,v^{\beta}$ & $\beta=H-\frac12$, \ $c=\dfrac{|\rho|\eta}{2(\beta+1)(\beta+2)}$ & $c\,T^{\beta}$\\
+$\Sshift$ (\pathd) & $\eta\,(v+\alpha)^{\beta}$ & $\beta=H-\frac12$, \ $c=\dfrac{|\rho|\eta}{2(\beta+1)}$ & $\dfrac{c}{T^2}\Big[\dfrac{(\alpha+T)^{\beta+2}-\alpha^{\beta+2}}{\beta+2}-\alpha^{\beta+1}T\Big]$\\
+\bottomrule
+\end{tabular}
+\caption{Les quatre formes paramétriques, le noyau dont chacune est le \skewt{} au premier ordre, et le lien entre paramètres ajustés et paramètres du noyau ($\varepsilon=\alpha=1/52$).}
+\label{tab:formes}
+\end{table}
+
+\paragraph{Échelles de temps.} Les formes exponentielles possèdent des échelles de temps caractéristiques $1/\lambda$ : le \skewt{} y tend vers une limite finie quand $T\to0$, puis décroît en $1/T$ au-delà de $1/\lambda$. $\Stwo$ en a deux et peut donc changer deux fois de régime sur la plage observée.
+
+La loi puissance $\Sfrac$, au contraire, n'a aucune échelle de temps : elle est invariante d'échelle, sa pente en log-log est la même à une semaine et à deux ans, et elle explose quand $T\to0$. C'est la signature d'un noyau rough, qui impose $H>0$, donc $\beta>-\frac12$. La loi puissance décalée introduit l'échelle $\alpha=1/52$, soit une semaine. Pour $T\gg\alpha$, elle retrouve $T^{\beta}$ ; pour $T\lesssim\alpha$, le noyau est presque constant et le \skewt{} sature à une valeur finie. Sa pente en log-log passe donc de $0$ aux maturités courtes à $\beta$ aux longues. Comme le noyau décalé est borné, $H$ n'est plus contraint à être positif : $\beta$ peut descendre sous $-\frac12$, ce que la loi puissance pure interdit.
+
+\subsection{Données et méthode}\label{sec:I-methode}
+
+On ajuste les quatre formes au \skewt{} ATM moyen du SPX par moindres carrés non linéaires, d'une part sur les 24 maturités courtes (jusqu'à deux mois), d'autre part sur toute la plage (jusqu'à $2{,}5$ ans). On teste ensuite, hors échantillon, si les formes ajustées sur les maturités courtes prédisent les maturités longues.
+
+\paragraph{Données.} On utilise le \skewt{} ATM moyen du SPX fourni dans le notebook de la première séance : 48 maturités, de 7 jours ($T=0{,}019$ an) à $2{,}5$ ans, sur lesquelles le \skewt{} décroît de $1{,}42$ à $0{,}19$. Chaque point étant une moyenne sur plusieurs années de cotations, on ajuste une structure par terme moyenne, et non des \skewt{}s journaliers comme Guyon et El Amrani \cite{GE22} ou Delemotte, De Marco et Segonne \cite{DDMS23}.
+
+\paragraph{Ajustement.} On minimise la somme des carrés des écarts relatifs (\texttt{scipy.optimize.curve\_fit}, algorithme \emph{Trust Region Reflective}, plusieurs points de départ). Les bornes imposent $c,\lambda>0$, $\beta>-\frac12$ pour $\Sfrac$ et $\beta>-1$ pour $\Sshift$, dont le décalage est fixé à $\alpha=1/52$ comme $\varepsilon$ dans les noyaux.
+
+\paragraph{Mesure de l'erreur.} On utilise l'erreur relative moyenne, la même métrique que pour la calibration des modèles complets en partie~\ref{sec:IV} :
+\begin{equation}\label{eq:err}
+\mathrm{err}=\frac1N\sum_{i=1}^N\frac{|S(T_i)-\smkt(T_i)|}{\smkt(T_i)} .
+\end{equation}
+L'erreur est relative parce que le \skewt{} varie d'un facteur 7 sur la plage : une erreur absolue donnerait presque tout le poids aux maturités courtes.
+
+\paragraph{Tests complémentaires.} Les 24 maturités longues, au-delà de deux mois, n'interviennent pas dans l'ajustement sur les maturités courtes : elles forment l'échantillon de test. Ce test mesure si la forme capture la bonne structure, et pas seulement si ses paramètres sont assez flexibles. Enfin, une loi puissance pure étant une droite en log-log, on estime la pente par moindres carrés ordinaires (MCO) de $\log s(T)$ sur $\log T$, sur chaque plage et sur chaque moitié de la plage complète.
+
+\subsection{Résultats}\label{sec:I-resultats}
+
+Le \skewt{} du SPX n'est pas une loi puissance unique. Sur toute la plage, seules les formes avec une échelle de temps courte ($\Stwo$, $\Sshift$) restent à 2\,\% d'erreur ou moins, et $\Sshift$ est la seule à extrapoler correctement des maturités courtes vers les longues ($3{,}4$\,\%).
+
+\paragraph{Le skew n'est pas une droite en log-log.} Une régression MCO en log-log donne une pente qui dépend de la plage : $-0{,}27$ sur les maturités courtes contre $-0{,}40$ sur toute la plage. La pente locale s'accentue avec la maturité, de $-0{,}27$ sur la première moitié de la plage à $-0{,}53$ sur la seconde. La courbe s'incurve vers le bas (figure~\ref{fig:I-fits}) : le \skewt{} décroît de plus en plus vite avec la maturité.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_I1_ajustements.png}
+\caption{\Skewt{} ATM moyen du SPX et ajustements des quatre formes paramétriques sur toute la plage, en échelle linéaire (gauche) et log-log (droite). Les pourcentages sont les erreurs relatives moyennes.}
+\label{fig:I-fits}
+\end{figure}
+
+\paragraph{Erreurs d'ajustement.} Sur deux mois, les quatre formes sont presque indiscernables ; sur toute la plage, $\Sfrac$ et $\Sexp$ montent à 9 à 10\,\% (tableau~\ref{tab:I-err}).
+
+\begin{table}[htbp]
+\centering\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Forme & Maturités courtes & Toute la plage & Hors échantillon\\
+\midrule
+$\Stwo$ & $0{,}5$\,\% & $1{,}0$\,\% & $27{,}6$\,\%\\
+$\Sshift$ & $0{,}6$\,\% & $2{,}0$\,\% & $3{,}4$\,\%\\
+$\Sfrac$ & $2{,}2$\,\% & $9{,}0$\,\% & $39{,}2$\,\%\\
+$\Sexp$ & $1{,}3$\,\% & $9{,}9$\,\% & $36{,}5$\,\%\\
+\bottomrule
+\end{tabular}
+\caption{Erreur relative moyenne \eqref{eq:err} des ajustements. Hors échantillon : forme ajustée sur les maturités courtes, testée sur les maturités longues.}
+\label{tab:I-err}
+\end{table}
+
+Le test hors échantillon est le plus discriminant (figure~\ref{fig:I-oos}). Ajustée sur deux mois, $\Sfrac$ prolonge la pente faible des maturités courtes et surestime le \skewt{} à $2{,}5$ ans d'un facteur 2 ($+106$\,\%). $\Sexp$ et $\Stwo$ décroissent au contraire trop vite et le sous-estiment de moitié ($-60$\,\% et $-51$\,\%). Seule $\Sshift$, dont la pente s'accentue d'elle-même avec $T$, reste proche du marché sur toutes les maturités longues ($+4$\,\% à $2{,}5$ ans).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.72\textwidth]{fig_I2_hors_echantillon.png}
+\caption{Test hors échantillon : formes ajustées sur les maturités courtes (zone grisée) et prolongées jusqu'à $2{,}5$ ans.}
+\label{fig:I-oos}
+\end{figure}
+
+Le cas de $\Stwo$ est instructif. C'est la forme la plus flexible et la meilleure sur l'échantillon d'ajustement, mais deux mois de données ne suffisent pas à identifier une échelle de temps de plusieurs mois : sa seconde échelle se cale à $1{,}2$ mois au lieu de $5{,}5$, et l'extrapolation échoue. Une bonne qualité d'ajustement ne garantit donc pas que la forme capture la bonne structure.
+
+\paragraph{Paramètres et échelles de temps.} L'exposant de $\Sfrac$ (tableau~\ref{tab:I-params}) passe de $-0{,}27$ à $-0{,}41$ selon la plage, soit un $H$ équivalent de $0{,}23$ puis $0{,}09$. Cette instabilité montre que la loi puissance compense une courbure qu'elle ne peut pas représenter. À l'inverse, $\Sshift$ garde $\beta\approx-0{,}70$ sur les deux plages. Cet exposant correspond à $H\approx-0{,}2$, une valeur interdite pour un noyau rough mais admissible pour le noyau décalé, qui est borné.
+
+\begin{table}[htbp]
+\centering\small
+\begin{tabular}{@{}llccc@{}}
+\toprule
+Forme & Paramètre & Courtes & Toute la plage & $H$ équivalent (courtes ; toute la plage)\\
+\midrule
+$\Sfrac$ & $\beta$ & $-0{,}27$ & $-0{,}41$ & $0{,}23$ ; $0{,}09$\\
+$\Sshift$ & $\beta$ & $-0{,}71$ & $-0{,}70$ & $-0{,}21$ ; $-0{,}20$\\
+$\Stwo$ & $1/\lambda_1$ ; $1/\lambda_2$ & 5 jours ; $1{,}2$ mois & 11 jours ; $5{,}5$ mois & $-0{,}96$ et $0{,}31$ ; $-0{,}14$ et $0{,}46$\\
+$\Sexp$ & $1/\lambda_1$ & 24 jours & 61 jours & $0{,}21$ ; $0{,}39$\\
+\bottomrule
+\end{tabular}
+\caption{Paramètres ajustés sur les deux plages de maturités. Le $H$ équivalent vient de la paramétrisation des noyaux d'Abi Jaber et Li : $H=\beta+\frac12$ pour les lois puissance, $H=\frac12-\lambda\varepsilon$ pour les exponentielles, avec $\varepsilon=1/52$.}
+\label{tab:I-params}
+\end{table}
+
+Sur toute la plage, $\Stwo$ identifie deux échelles de temps, environ 11 jours ($\lambda_1=33{,}5$) et $5{,}5$ mois ($\lambda_2=2{,}19$) : le \skewt{} suit un premier régime sur quelques semaines, puis un second sur plusieurs mois. L'échelle unique de $\Sexp$ glisse de 24 à 61 jours selon la plage, signe qu'elle réalise un compromis entre ces deux régimes. Ces échelles correspondent à $H\approx-0{,}14$ et $0{,}46$ pour $\Stwo$ et $H\approx0{,}39$ pour $\Sexp$, très proches des valeurs calibrées pour le modèle complet en partie~\ref{sec:IV} ($H=-0{,}16$ avec $H_\ell=0{,}45$ pour le \two, $H=0{,}39$ pour le \one).
+
+\paragraph{Comparaison avec la littérature.} Ces résultats rejoignent les deux études empiriques de référence. Sur deux ans de données (SPX, Euro Stoxx 50, DAX), Guyon et El Amrani \cite{GE22} montrent que la loi puissance décrit bien le \skewt{} au-delà d'un mois, mais se dégrade dès qu'on inclut les maturités courtes. Des formes qui ne divergent pas en $T=0$, comme la loi puissance décalée, ajustent bien toute la plage, et la forme à deux exponentielles issue du modèle de Bergomi à deux facteurs fait encore mieux. Ils estiment le \skewt{} extrapolé à maturité nulle autour de $1{,}5$, du même ordre que nos limites quand $T\to0$ : $1{,}72$ pour $\Sshift$, $1{,}61$ pour $\Stwo$ et $1{,}21$ pour $\Sexp$, alors que $\Sfrac$ diverge.
+
+Sur neuf ans de données SPX (2007 à 2015), Delemotte, De Marco et Segonne \cite{DDMS23} observent la superposition de deux lois puissance, d'exposant environ $-0{,}3$ aux maturités courtes et $-0{,}5$ aux longues, avec une transition vers deux mois, comme nos pentes locales ($-0{,}27$ et $-0{,}53$). Seule différence de méthode : Guyon et El Amrani ajustent le décalage de la loi puissance, que nous fixons à $\alpha=1/52$ comme Abi Jaber et Li.
+
+\subsection{Bilan par noyau}\label{sec:I-bilan}
+
+Au premier ordre, la structure par terme du \skewt{} du SPX favorise les noyaux à échelle de temps courte (une semaine à dix jours) : le \two, meilleur ajustement, et le \pathd, seul à extrapoler (tableau~\ref{tab:I-bilan}).
+
+\begin{table}[htbp]
+\centering\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Noyau & Forme & Verdict de la partie I\\
+\midrule
+\two & $\Stwo$ & Meilleur ajustement ($1{,}0$\,\%) ; extrapole mal ($27{,}6$\,\%)\\
+\pathd & $\Sshift$ & Seule forme qui extrapole ($3{,}4$\,\%) ; paramètres stables\\
+rough & $\Sfrac$ & Échoue sur toute la plage ($9{,}0$\,\%) et hors échantillon ($39{,}2$\,\%)\\
+\one & $\Sexp$ & Une seule échelle de temps ne suffit pas ($9{,}9$\,\%)\\
+\bottomrule
+\end{tabular}
+\caption{Bilan de la partie~\ref{sec:I} par noyau.}
+\label{tab:I-bilan}
+\end{table}
+
+\paragraph{Limites et transition.} Ces conclusions reposent sur un développement au premier ordre, valable pour une vol de vol faible et incapable de séparer $\rho$ et $\eta$. Il faut donc simuler le facteur de volatilité (partie~\ref{sec:II}), construire un \pricer{} du modèle complet (partie~\ref{sec:III}), puis le calibrer (partie~\ref{sec:IV}).

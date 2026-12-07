@@ -1,0 +1,293 @@
+
+
+\section{Processus de Volterra gaussiens : théorie et simulation}\label{sec:II}
+
+Dans les modèles Volterra-Bergomi, toute la dynamique de la variance est pilotée par un facteur gaussien
+$X_t=\int_0^t K(t-s)\dd W_s$ et seul le noyau $K$ change d'un modèle à l'autre. Avant de pricer, il faut donc
+(i) comprendre quels objets mathématiques sont ces facteurs et quelles propriétés le noyau leur confère, et
+(ii) savoir les simuler correctement. Cette partie présente d'abord la théorie des processus de Volterra \cite{AJcours} et les quatre noyaux retenus, puis compare plusieurs méthodes de simulation.
+
+%==========================================================
+\subsection{La convolution stochastique}\label{sec:II-conv}
+
+\paragraph{Définition.} Soit $W$ un mouvement brownien et $K:(0,\infty)\to\R$ un noyau de convolution. On définit
+\begin{equation}\label{eq:volterra}
+X_t=(K\star \dd W)_t:=\int_0^t K(t-s)\dd W_s ,\qquad t\in[0,T].
+\end{equation}
+C'est l'analogue en temps continu d'une moyenne mobile pondérée : $X_t$ agrège tous les chocs passés
+$\dd W_s$, chacun pondéré par $K(t-s)$, c'est-à-dire selon son ancienneté. Le noyau est déterministe et la
+dépendance au chemin vient de l'intégrale.
+
+\paragraph{Bien-fondé.} À $t$ fixé, $s\mapsto K(t-s)$ est une fonction déterministe : \eqref{eq:volterra} est une
+intégrale de Wiener, bien définie dès que
+\begin{equation}\label{eq:L2}
+\int_0^T K(u)^2\dd u<\infty \qquad (K\in L^2_{\mathrm{loc}}).
+\end{equation}
+La condition porte sur $K^2$ et non sur $K$, car elle provient de l'isométrie d'Itô.
+Attention, les intégrales de convolution stochastiques ne sont en général pas des
+martingales en $t$, en raison de la présence de $t$ dans l'intégrande. Pour autant,
+on peut leur appliquer l'isométrie d'Itô à l'aide du processus, à $t$ fixé,
+\[
+M^{(t)}_r := \int_0^r K(t-s)\,\mathrm{d}W_s, \qquad r \in [0,t],
+\]
+qui lui est bien une martingale, puisque son intégrande $s \mapsto K(t-s)$ ne dépend
+plus de la borne d'intégration $r$. Comme $X_t = M^{(t)}_t$, on obtient
+$\mathbb{E}[X_t^2] = \mathbb{E}\big[(M^{(t)}_t)^2\big] = \int_0^t K(t-s)^2\,\mathrm{d}s
+= \int_0^t K(u)^2\,\mathrm{d}u$. 
+
+
+%==========================================================
+\subsection{Les quatre noyaux étudiés}\label{sec:II-noyaux}
+
+On reprend les noyaux d'Abi Jaber et Li \cite{AJL} (tableau~\ref{tab:noyaux}), avec $\varepsilon=1/52$ (une semaine) et
+$H_\ell=0{,}45$. Le paramètre $\eta$ est la vol de vol ; dans toute cette partie on simule le facteur avec $\eta=\eta_\ell=1$.
+Ce sont les noyaux dont les formes de la partie~\ref{sec:I} sont les \skewt{}s au premier ordre (tableau~\ref{tab:formes}).
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}llll@{}}
+\toprule
+Noyau & $K(t)$ & Domaine de $H$ & $\int_0^1K^2$ ($H=0{,}1$)\\
+\midrule
+rough & $\eta\, t^{H-1/2}$ & $(0,1/2]$ & $5{,}000$\\
+path-dependent & $\eta\,(t+\varepsilon)^{H-1/2}$ & $(-\infty,1/2]$ & $2{,}750$\\
+one-factor & $\eta\,\varepsilon^{H-1/2}e^{-\lambda t}$, \ $\lambda=(1/2-H)/\varepsilon$ & $(-\infty,1/2]$ & $0{,}567$\\
+two-factor & one-factor $+\ \eta_\ell\,\varepsilon^{H_\ell-1/2}e^{-\lambda_\ell t}$, \ $\lambda_\ell=(1/2-H_\ell)/\varepsilon$ & $(-\infty,1/2]$ & $1{,}357$\\
+\bottomrule
+\end{tabular}
+\caption{Les quatre noyaux de convolution. Les trois derniers sont bornés en $0$, ce qui autorise $H\le 0$.}
+\label{tab:noyaux}
+\end{table}
+
+Ces noyaux sont liés entre eux. Le path-dependent est une loi puissance \emph{décalée} : il se comporte comme le
+rough pour $t\gg\varepsilon$ (même pente $H-1/2$ en log-log, donc même mémoire longue) mais reste fini en $0$,
+avec $K(0)=\eta\varepsilon^{H-1/2}$. Le one-factor est construit pour coïncider avec le path en $0$ \emph{à
+l'ordre 1} : même valeur $K(0)$ et même dérivée logarithmique $K'(0)/K(0)=-(1/2-H)/\varepsilon$. Il en est
+l'approximation markovienne la plus simple, mais oublie exponentiellement vite. Le two-factor ajoute un
+second facteur lent ($\lambda_\ell=2{,}6$ contre $\lambda=20{,}8$ pour $H=0{,}1$) qui prolonge la mémoire : on
+retrouve les deux échelles de temps mises en évidence sur le \skewt{} en partie~\ref{sec:I}. La figure~\ref{fig:noyaux} montre
+ces comportements.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.92\textwidth]{c7_0.png}
+\caption{Les noyaux en échelle log-log, pour $H=0{,}1$ (gauche) et $H=-0{,}3$ (droite, sans le rough qui n'y est
+pas défini). La ligne pointillée marque $\varepsilon=1/52$.}
+\label{fig:noyaux}
+\end{figure}
+
+%==========================================================
+\subsection{Propriétés}\label{sec:II-prop}
+
+\begin{proposition}[Gaussianité]\label{prop:gauss}
+Sous \eqref{eq:L2}, $X$ est un processus gaussien centré, de noyau de covariance
+\[
+\Sigma(s,u):=\mathrm{Cov}(X_s,X_u)=\int_0^{s\wedge u}K(s-z)K(u-z)\dd z .
+\]
+\end{proposition}
+\begin{proof}[Idée de preuve]
+Pour $f$ en escalier, $\int f\dd W$ est une combinaison d'accroissements browniens indépendants, donc gaussienne
+de variance $\int f^2$. Par densité et isométrie d'Itô, c'est encore vrai pour $f\in L^2$, une limite $L^2$ de
+gaussiennes centrées étant gaussienne (convergence des fonctions caractéristiques). Enfin
+$\sum_k a_kX_{t_k}=\int_0^T\big(\sum_k a_kK(t_k-s)\mathbf 1_{s<t_k}\big)\dd W_s$ est l'intégrale d'une fonction
+déterministe de $L^2$, donc gaussienne. La covariance s'obtient par polarisation de l'isométrie.
+\end{proof}
+
+La moyenne et la variance sont donc déterministes. Seule la valeur de $X_t$ dépend du chemin. Comme un
+vecteur gaussien est caractérisé par sa moyenne et sa covariance, $\Sigma$ détermine entièrement la loi de $X$.
+Les variances sont explicites : $t^{2H}/(2H)$ pour le rough, $\big((t+\varepsilon)^{2H}-\varepsilon^{2H}\big)/(2H)$ pour le
+path, $c^2(1-e^{-2\lambda t})/(2\lambda)$ pour le one-factor avec $c=\eta\varepsilon^{H-1/2}$.
+
+\paragraph{Pourquoi \og rough \fg{} ?} Pour le noyau rough, $\E[(X_t-X_s)^2]$ est de l'ordre de
+$|t-s|^{2H}$ : sur un petit pas $\Delta t$, les incréments sont de taille $\Delta t^{H}$, bien plus grande que la
+taille $\Delta t^{1/2}$ des incréments browniens lorsque $H<1/2$. Les trajectoires sont donc plus irrégulières
+que celles du brownien. Les trois autres noyaux, bornés en $0$, ont des trajectoires aussi régulières que le
+brownien.
+
+\begin{proposition}[Markovianité]\label{prop:markov}
+Parmi les noyaux de convolution, $X$ est markovien (en dimension~1) si et seulement si $K(u)=c\,e^{-\lambda u}$.
+\end{proposition}
+\begin{proof}[Idée de preuve]
+On a $X_{t+h}=\int_0^tK(t+h-s)\dd W_s+\int_t^{t+h}K(t+h-s)\dd W_s$, le second terme étant indépendant de
+$\mathcal F_t$ et de variance déterministe. La loi de $X_{t+h}$ sachant $\mathcal F_t$ ne dépend donc du passé
+qu'à travers $m_t=\E[X_{t+h}|\mathcal F_t]=\int_0^tK(t+h-s)\dd W_s$. Si $X$ est markovien, par gaussianité
+$m_t=a\,X_t$, et l'isométrie donne $\int_0^t\big(K(t+h-s)-aK(t-s)\big)^2\dd s=0$, soit $K(u+h)=a(h)K(u)$ p.p. :
+c'est l'équation de Cauchy, dont les solutions mesurables sont les exponentielles. Réciproquement,
+$K(u)=ce^{-\lambda u}$ donne $m_t=e^{-\lambda h}X_t$.
+\end{proof}
+
+\paragraph{Semimartingale.} Si $K\in C^1([0,T])$, l'écriture $K(t-s)=K(0)+\int_s^tK'(r-s)\dd r$ et Fubini
+stochastique donnent $\dd X_t=K(0)\dd W_t+(K'\star\dd W)_t\dd t$ : $X$ est une semimartingale. Pour le rough avec
+$H<1/2$, $K(0)=+\infty$ et la variation quadratique discrète $\sum_i(\Delta X_{t_i})^2\approx C\,T\,\Delta t^{2H-1}$
+diverge : $X$ n'est pas une semimartingale.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+& rough ($H<1/2$) & path-dependent & one-factor & two-factor\\
+\midrule
+$K(0)$ & $+\infty$ & $\eta\varepsilon^{H-1/2}$ & $\eta\varepsilon^{H-1/2}$ & fini\\
+Markovien & non & non & oui & oui, en dimension 2\\
+Semimartingale & non & oui & oui & oui\\
+Mémoire & longue (puissance) & longue (puissance) & courte (échelle $1/\lambda$) & deux échelles\\
+\bottomrule
+\end{tabular}
+\caption{Bilan théorique par noyau.}
+\label{tab:prop}
+\end{table}
+
+En pratique, ces propriétés ont deux conséquences. D'abord, on ne peut pas simuler $V$ comme une EDS pas à pas
+pour les noyaux non markoviens : il faut simuler le facteur $X$ en gardant tout le passé. Ensuite, le pricing
+reste possible même pour le rough, puisque $\dd S_t=S_t\sqrt{V_t}\dd B_t$ n'exige que l'adaptation de $V$.
+
+%==========================================================
+\subsection{Méthodes de simulation}\label{sec:II-simu}
+
+On simule $X$ sur la grille uniforme $t_i=i\,\Delta t$, $i=1,\dots,n$, avec $T=1$, $n=300$.
+
+\paragraph{Cholesky (exacte).} Par la proposition~\ref{prop:gauss}, $(X_{t_1},\dots,X_{t_n})\sim\mathcal N(0,\Sigma)$ avec
+$\Sigma_{ij}=\Sigma(t_i,t_j)$. On factorise $\Sigma=LL^\top$ et on pose $X=LZ$, $Z\sim\mathcal N(0,I_n)$ : la loi est
+exacte. La covariance est calculée selon le noyau :
+\begin{itemize}\setlength{\itemsep}{0pt}
+\item rough : forme fermée
+$\Sigma(s,u)=\frac{\eta^2}{\alpha}\,s^{\alpha}u^{\alpha-1}\,{}_2F_1\!\big(1,1-\alpha;1+\alpha;\tfrac su\big)$, $\alpha=H+\frac12$, en imposant
+$s\le u$ (la série hypergéométrique de \texttt{scipy} diverge pour un argument $>1$) ;
+\item one / two-factor : en écrivant $K=\sum_kc_ke^{-\lambda_kt}$ et $m=s\wedge u$, forme fermée
+\[
+\Sigma(s,u)=\sum_{k,l}c_kc_l\,\frac{e^{-\lambda_k(s-m)-\lambda_l(u-m)}-e^{-\lambda_ks-\lambda_lu}}{\lambda_k+\lambda_l}\,;
+\]
+\item path-dependent : pas de forme simple, quadrature de Gauss-Legendre (200 points) dans la variable
+$y=\log(w+\varepsilon)$ ; validée sur le one-factor (écart $2\cdot10^{-15}$).
+\end{itemize}
+Le coût est en $O(n^3)$ pour la factorisation, faite une fois, puis en $O(n^2)$ par trajectoire. La méthode est
+propre au cas gaussien.
+
+\paragraph{Schémas d'Euler.} On découpe $X_{t_i}=\sum_{j\le i}\int_{t_{j-1}}^{t_j}K(t_i-s)\dd W_s$ et on approche
+chaque morceau par $w^i_jZ_j$, avec $Z_j=\Delta W_j/\sqrt{\Delta t}$. En notant $a=t_i-t_{j-1}$ et $b=t_i-t_j$ l'âge
+du choc $j$ aux deux bords :
+\[
+\text{EULER 1 : } w^i_j=\sqrt{\Delta t}\,K(a),\qquad
+\text{EULER 2 : } w^i_j=\frac{1}{\sqrt{\Delta t}}\int_b^aK(u)\dd u,
+\]
+\[
+\text{EULER 3 : } w^i_j=\Big(\int_b^aK(u)^2\dd u\Big)^{1/2}.
+\]
+EULER 1 évalue le noyau au bord gauche ; EULER 2 en prend la moyenne sur le pas ; EULER 3 donne à chaque
+morceau son écart-type exact. Toutes ces intégrales sont explicites (annexe~\ref{app:euler}). Les poids
+dépendent de $i$ : un même choc $Z_j$ compte différemment selon la date d'observation. Sous forme matricielle,
+$X=\mathbf WZ$ avec $\mathbf W=(w^i_j)$ triangulaire inférieure ; la covariance \emph{implicite} du schéma est $\mathbf W\mathbf W^\top$. Contrairement à
+Cholesky, les $Z_j$ sont ici les vrais incréments browniens, ce qui sera indispensable pour corréler le prix $S$
+au facteur dans le \pricer{} (partie~\ref{sec:III}).
+
+\paragraph{Protocole.} Quatre critères : (1) erreur relative $\|\mathbf W\mathbf W^\top-\Sigma\|_F/\|\Sigma\|_F$, sans aléa ;
+(2) test sous $H_0$ des moments Monte-Carlo ($N=50\,000$ trajectoires, mêmes $Z$ pour toutes les méthodes,
+IC à 95\,\%) sur $\mathrm{Var}(X_T)$, $\mathrm{Cov}(X_{T-\Delta t},X_T)$ et $\mathrm{Cov}(X_{T/2},X_T)$ ;
+(3) écart trajectoriel à Cholesky, à $Z$ égal, mesuré comme dans l'énoncé du challenge par
+$\mathrm{MSE}=\big(\frac1n\sum_{i=1}^n(X^{\text{schéma}}_{t_i}-X^{\text{Cholesky}}_{t_i})^2\big)^{1/2}$, moyenné sur 1\,000 trajectoires ;
+(4) temps de calcul (\texttt{timeit}).
+
+%==========================================================
+\subsection{Résultats}\label{sec:II-res}
+
+\paragraph{Covariances.} La figure~\ref{fig:ratio} compare la variance de chaque schéma à la variance exacte, pour
+$H=0{,}1$. EULER 1 est biaisé pour les quatre noyaux : son erreur sur la covariance vaut 7,9\,\% (rough),
+1,1\,\% (path), 6,8\,\% (one-factor) et 3,8\,\% (two-factor). Pour les trois noyaux bornés, EULER 2 et 3 sont à
+moins de 0,1\,\%. EULER 3 est même exact à la précision machine pour le one-factor : pour une exponentielle,
+$K(t_i-s)=e^{-\lambda(t_i-t_j)}K(t_j-s)$, si bien que les morceaux d'un même pas sont parfaitement corrélés
+entre dates, et le schéma reproduit exactement la covariance. Pour le rough en revanche, aucun schéma n'est
+satisfaisant : EULER 2 sous-estime la variance (de 45\,\% au premier pas, encore 14\,\% en $T$) et EULER 3,
+qui a la diagonale exacte, garde 2,8\,\% d'erreur sur la covariance.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{c19_0.png}
+\caption{$\mathrm{Var}(\text{Euler})/\mathrm{Var}(\text{exacte})$ le long de la trajectoire, $H=0{,}1$. Entre parenthèses :
+erreur relative sur toute la matrice de covariance.}
+\label{fig:ratio}
+\end{figure}
+
+\paragraph{Moments Monte-Carlo.} Le tableau~\ref{tab:mc} confirme ces constats pour le rough. Cholesky passe les
+trois tests, ce qui valide le code. EULER 1 est rejeté partout. EULER 2 est rejeté sur la variance
+($4{,}29$ au lieu de $5$) mais reproduit les covariances. EULER 3 a la bonne variance, mais une covariance entre
+dates voisines trop forte ($3{,}88$ au lieu de $3{,}75$) : comme attendu, le test de variance seul ne voit pas son
+défaut, il faut tester une covariance. Pour path, one-factor et two-factor, EULER 2 et 3 passent les trois tests,
+et EULER 1 est rejeté sur la variance et la covariance entre dates voisines.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Rough, $H=0{,}1$ & $\mathrm{Var}(X_T)$ & $\mathrm{Cov}(X_{T-\Delta t},X_T)$ & $\mathrm{Cov}(X_{T/2},X_T)$\\
+\midrule
+Théorie & $5{,}000$ & $3{,}749$ & $1{,}294$\\
+Cholesky & $5{,}011\pm0{,}062$ & $3{,}742\pm0{,}055$ & $1{,}291\pm0{,}043$\\
+EULER 1 & \textcolor{red}{$3{,}579\pm0{,}044$} & \textcolor{red}{$3{,}396\pm0{,}043$} & \textcolor{red}{$1{,}238\pm0{,}031$}\\
+EULER 2 & \textcolor{red}{$4{,}290\pm0{,}053$} & $3{,}721\pm0{,}050$ & $1{,}286\pm0{,}037$\\
+EULER 3 & $5{,}009\pm0{,}062$ & \textcolor{red}{$3{,}882\pm0{,}056$} & $1{,}314\pm0{,}043$\\
+\bottomrule
+\end{tabular}
+\caption{Moments estimés sur $N=50\,000$ trajectoires, avec demi-largeur de l'IC à 95\,\%. En rouge : valeur
+théorique hors de l'IC.}
+\label{tab:mc}
+\end{table}
+
+\paragraph{Paramètres extrêmes.} La figure~\ref{fig:H} trace l'erreur sur la covariance en fonction de $H$. Pour le
+rough, elle explose quand $H\to0$ : à $H=0{,}02$, EULER 1 et 2 ne restituent que 20 à 30\,\% de la variance, et la MSE
+d'EULER 2 vaut 2,90 pour un écart-type de $X$ de 4,90. Le biais vient de la singularité de $K$ en $0$, que le
+dernier pas ne peut pas capturer. Pour le one-factor, le paramètre critique est $\lambda\Delta t$ : avec $H=-1$,
+$\lambda=78$, et l'erreur d'EULER 1 vaut 85,6\,\% pour $n=50$ ($\lambda\Delta t=1{,}56$), 23,8\,\% pour $n=300$ et
+7,6\,\% pour $n=1000$ ; EULER 2 passe de 16,3\,\% à 0,1\,\%, EULER 3 reste exact. Une grande vitesse de retour à la
+moyenne impose donc un pas petit devant $1/\lambda$. La vol de vol $\eta$ multiplie $X$ et n'affecte pas l'erreur
+\emph{relative} sur le facteur ; elle l'amplifie en revanche dans la variance $V=\xi_0\exp(X-\frac12\int K^2)$, ce qui est étudié
+avec le \pricer{} (section~\ref{sec:III-res}).
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\textwidth]{c20_0.png}
+\caption{Erreur relative sur la covariance en fonction de $H$ ($n=300$), échelle logarithmique.}
+\label{fig:H}
+\end{figure}
+
+\paragraph{Temps de calcul et MSE.} À $n=300$, le coût de Cholesky est dominé par la construction de $\Sigma$
+plus que par la factorisation : 63\,ms pour le rough (fonction ${}_2F_1$) et 249\,ms pour le path (quadrature),
+contre 8 à 10\,ms pour les noyaux exponentiels et 2 à 15\,ms pour préparer les poids d'Euler. Une fois $L$ ou $\mathbf W$
+calculée, une trajectoire coûte entre 10 et 40\,µs pour toutes les méthodes : c'est un produit matrice-vecteur
+en $O(n^2)$. L'avantage d'Euler n'est donc pas la vitesse par trajectoire, mais l'absence de matrice à factoriser
+et le fait d'utiliser les vrais incréments browniens. Le tableau~\ref{tab:mse} donne la MSE trajectorielle.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Cas & EULER 1 & EULER 2 & EULER 3 & écart-type moyen de $X$\\
+\midrule
+rough, $H=0{,}02$ & 3,70 & 2,90 & 0,40 & 4,90\\
+rough, $H=0{,}1$ & 0,75 & 0,38 & 0,08 & 2,03\\
+rough, $H=0{,}3$ & 0,057 & 0,011 & 0,004 & 0,99\\
+path, $H=0{,}1$ & 0,017 & $10^{-4}$ & $<10^{-4}$ & 1,38\\
+path, $H=-0{,}5$ & 0,35 & 0,004 & 0,001 & 6,92\\
+one-factor, $H=0{,}1$ & 0,025 & $10^{-4}$ & $<10^{-4}$ & 0,74\\
+one-factor, $H=-1$ & 3,79 & 0,084 & $<10^{-4}$ & 29,9\\
+two-factor, $H=0{,}1$ & 0,027 & $10^{-4}$ & $<10^{-4}$ & 1,12\\
+\bottomrule
+\end{tabular}
+\caption{Écart trajectoriel (MSE) à Cholesky, moyenne sur 1\,000 trajectoires, mêmes $Z$ ($n=300$).}
+\label{tab:mse}
+\end{table}
+
+\paragraph{Bilan par noyau.}\label{sec:II-bilan}
+\begin{itemize}\setlength{\itemsep}{1pt}
+\item \textbf{Rough :} seul noyau réellement difficile. Aucun Euler n'est exact ; EULER 3 est le meilleur
+compromis (variance exacte, MSE 3 à 7 fois plus faible qu'EULER 2), mais biaisé sur les covariances et inutilisable pour $H$
+très petit sans raffiner la grille. Cholesky reste la référence.
+\item \textbf{Path-dependent :} le décalage $\varepsilon$ supprime la singularité ; EULER 2 et 3 passent tous les
+tests, même pour $H<0$. C'est le noyau qui garde la mémoire longue du rough sans sa difficulté numérique.
+\item \textbf{One-factor :} EULER 3 est exact ; EULER 2 aussi dès que $\lambda\Delta t$ est petit.
+\item \textbf{Two-factor :} EULER 2 et 3 passent tous les tests ; seul EULER 1 est biaisé.
+\end{itemize}
+Aucune de ces méthodes ne suffit telle quelle pour pricer : Cholesky est exact mais ses gaussiennes $Z$ ne sont pas
+les incréments de $W$, et les schémas d'Euler utilisent les vrais incréments mais sont biaisés pour le rough. Le
+simulateur retenu en partie~\ref{sec:III} combine les deux avantages (proposition~\ref{prop:chol}).
+
+
