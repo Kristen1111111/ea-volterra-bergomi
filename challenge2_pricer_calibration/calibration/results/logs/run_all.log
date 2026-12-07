@@ -1,0 +1,10 @@
+[01/12/2026 16:44:38,47] 1/5 toute la plage, rho=-0.7 
+[01/12/2026 18:11:48,22] 2/5 maturites courtes, rho=-0.7 
+[01/12/2026 18:44:42,54] 3/5 toute la plage, rho=-0.9 
+[01/12/2026 19:19:02,80] 4/5 toute la plage, rho=-0.5 
+[01/12/2026 20:04:30,00] 5/5 toute la plage, rho libre 
+[01/12/2026 21:31:50,86] fini 
+[01/12/2026 21:32:02,19] 6/8 toute la plage, rho=-0.7, conditionnel 
+[01/12/2026 22:41:20,98] 7/8 maturites courtes, rho=-0.7, conditionnel 
+[01/12/2026 23:40:42,12] 8/8 toute la plage, rho libre, conditionnel 
+[02/12/2026  1:17:25,86] fini (conditionnel) 

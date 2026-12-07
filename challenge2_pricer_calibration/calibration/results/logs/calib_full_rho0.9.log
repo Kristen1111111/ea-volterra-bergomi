@@ -1,0 +1,13 @@
+[one] premier ordre : {'eta': np.float64(3.4242881652565678), 'H': np.float64(0.3858288401369528)}  erreur rel. moyenne = 0.0987
+[one] MC au point de départ : erreur = 0.0791  (9.9 s par évaluation)
+[one] FINAL : {'eta': np.float64(3.7235605983326794), 'H': np.float64(0.3854050050696653)}  erreur rel. moyenne = 0.0584  (contrôle autre graine : 0.0659)  (51 évaluations)
+[two] premier ordre : {'eta': np.float64(0.18539908132656202), 'H': np.float64(-0.3143616180026151), 'eta_l': np.float64(2.2655394629123498)}  erreur rel. moyenne = 0.0118
+[two] MC au point de départ : erreur = 0.0586  (8.5 s par évaluation)
+[two] FINAL : {'eta': np.float64(0.18618597962862055), 'H': np.float64(-0.29104238120469783), 'eta_l': np.float64(2.563714200600112)}  erreur rel. moyenne = 0.0187  (contrôle autre graine : 0.0339)  (62 évaluations)
+[path] premier ordre : {'eta': np.float64(0.47318877993221675), 'H': np.float64(-0.2039813951810853)}  erreur rel. moyenne = 0.0199
+[path] MC au point de départ : erreur = 0.0617  (9.1 s par évaluation)
+[path] FINAL : {'eta': np.float64(0.6353063724613972), 'H': np.float64(-0.12680550378170147)}  erreur rel. moyenne = 0.0263  (contrôle autre graine : 0.0425)  (50 évaluations)
+[rough] premier ordre : {'eta': np.float64(0.7234127840130862), 'H': np.float64(0.09358455207600978)}  erreur rel. moyenne = 0.0897
+[rough] MC au point de départ : erreur = 0.1333  (7.0 s par évaluation)
+[rough] FINAL : {'eta': np.float64(1.0094533178962082), 'H': np.float64(0.1337867746193127)}  erreur rel. moyenne = 0.0762  (contrôle autre graine : 0.0781)  (62 évaluations)
+terminé (full_rho0.9)

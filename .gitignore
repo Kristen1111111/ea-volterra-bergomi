@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.DS_Store
+Thumbs.db
+
+# fichiers générés pendant les calculs
+challenge2_pricer_calibration/calibration/results/progress.html
+challenge2_pricer_calibration/calibration/results/progress.html.tmp
+challenge2_pricer_calibration/calibration/results/calib_results_test_*.json
