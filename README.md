@@ -22,8 +22,15 @@ avec $\varepsilon=1/52$ et $H_\ell=0{,}45$.
 ## Contenu
 
 ```
+data/
+    skew_market_full.csv, skew_market_short.csv      skew ATM moyen du SPX (1 semaine à 2,5 ans, ou à 2 mois)
+partie0_faits_stylises/
+    market_stylized_facts.ipynb                      faits stylisés des rendements, données d'options, volatilité implicite
+partie1_skew_empirique/
+    partie1_skew_fits.ipynb                          formes paramétriques du skew ATM, test hors échantillon
+    figures/                                         figures I.1, I.2 et tableaux d'erreurs et de paramètres
 challenge1_simulation/
-    challenge1_simulation_volterra_gaussien.ipynb   simulation du facteur gaussien X : Cholesky, EULER 1, 2, 3
+    challenge1_simulation_volterra_gaussien.ipynb    simulation du facteur gaussien X : Cholesky, EULER 1, 2, 3
 challenge2_pricer_calibration/
     vb_pricer_lib.py                                 bibliothèque : noyaux, covariance exacte, schémas, pricer MC, skew
     challenge2_pricer_volterra_bergomi.ipynb         pricer Monte-Carlo, sanity checks, biais, skew vs Bergomi-Guyon, calibration
@@ -34,7 +41,6 @@ challenge2_pricer_calibration/
         run_calibration.py                           calibration des 4 modèles sur le skew ATM moyen du SPX
         run_all.bat, run_all_cond.bat                les 8 configurations lancées pour le rapport
         status.py, dashboard.py                      suivi de l'avancement des calculs
-        data/skew_market_{full,short}.csv            skew ATM moyen de marché (1 semaine à 2,5 ans, ou 1 semaine à 2 mois)
         results/calib_results_<tag>.json             paramètres calibrés, erreurs, skews ajustés
         results/calib_fit_<tag>.csv                  skew modèle contre marché, par maturité
         results/logs/                                chaque évaluation de l'objectif, et sorties console
@@ -42,14 +48,28 @@ challenge2_pricer_calibration/
 
 ## Méthode
 
-1. **Simulation du facteur $X$ (Challenge 1).** Cholesky sur la covariance exacte (formule hypergéométrique pour `rough`, formules fermées pour `one` et `two`, quadrature de Gauss-Legendre pour `path`), comparé aux schémas EULER 1, 2 et 3 : erreur sur la covariance, moments Monte-Carlo avec intervalles de confiance, temps de calcul et MSE trajectoire par trajectoire.
-2. **Pricer (Challenge 2).** Loi jointe exacte de $(X, W)$ : $X = W_2Z + R^{1/2}Z'$ avec $R=\Sigma-W_2W_2^\top$, puis log-Euler sur $S$, variables antithétiques et common random numbers. Sanity checks : $E[V_t]=\xi_0$, $E[S_T]=1$, limite Black-Scholes, $\rho=0$, parité call-put.
-3. **Skew ATM.** Régression quadratique de la volatilité implicite sur 5 strikes, comparaison à l'expansion de Bergomi-Guyon au premier ordre, puis estimateur conditionnel (Romano-Touzi) pour réduire la variance.
-4. **Calibration** sur le skew ATM moyen du SPX : point de départ donné par la formule au premier ordre, puis Nelder-Mead sur l'erreur relative Monte-Carlo à aléas fixés, et contrôle final avec une autre graine et 160 000 trajectoires.
+0. **Faits stylisés (partie 0).** Rendements du S&P 500 et de quelques actions (2015-2025) : clustering de volatilité, queues épaisses, effet de levier, lien avec le VIX ; lecture d'une chaîne d'options SPX et inversion de Black-Scholes (Newton, bissection, Brent).
+1. **Skew ATM empirique (partie 1).** Ajustement des quatre formes $S_{\exp}$, $S_{2\exp}$, $S_{\mathrm{frac}}$ et $S_{\mathrm{shifted}}$, skews au premier ordre des quatre noyaux, sur les maturités courtes et sur toute la plage, puis test hors échantillon (ajusté sur les courtes, prédit sur les longues).
+2. **Simulation du facteur $X$ (Challenge 1).** Cholesky sur la covariance exacte (formule hypergéométrique pour `rough`, formules fermées pour `one` et `two`, quadrature de Gauss-Legendre pour `path`), comparé aux schémas EULER 1, 2 et 3 : erreur sur la covariance, moments Monte-Carlo avec intervalles de confiance, temps de calcul et MSE trajectoire par trajectoire.
+3. **Pricer (Challenge 2).** Loi jointe exacte de $(X, W)$ : $X = W_2Z + R^{1/2}Z'$ avec $R=\Sigma-W_2W_2^\top$, puis log-Euler sur $S$, variables antithétiques et common random numbers. Sanity checks : $E[V_t]=\xi_0$, $E[S_T]=1$, limite Black-Scholes, $\rho=0$, parité call-put.
+4. **Skew ATM.** Régression quadratique de la volatilité implicite sur 5 strikes, comparaison à l'expansion de Bergomi-Guyon au premier ordre, puis estimateur conditionnel (Romano-Touzi) pour réduire la variance.
+5. **Calibration** sur le skew ATM moyen du SPX : point de départ donné par la formule au premier ordre, puis Nelder-Mead sur l'erreur relative Monte-Carlo à aléas fixés, et contrôle final avec une autre graine et 160 000 trajectoires.
 
-## Résultats de calibration
+## Résultats
 
-Erreur relative moyenne sur $|\mathcal S_T|$ (contrôle : autre graine, $N=160\,000$), toute la plage de maturités, estimateur conditionnel, $\rho$ libre :
+**Formes paramétriques (partie 1).** Erreur relative moyenne sur $|\mathcal S_T|$ :
+
+| Forme | Toute la plage | Hors échantillon |
+|---|---|---|
+| $S_{2\exp}$ | 1,0 % | 27,6 % |
+| $S_{\mathrm{shifted}}$ | 2,0 % | 3,4 % |
+| $S_{\mathrm{frac}}$ | 9,0 % | 39,2 % |
+| $S_{\exp}$ | 9,9 % | 36,5 % |
+
+Aucune loi puissance pure ne tient sur toute la plage : la pente en log-log passe de -0,27 sur les maturités courtes à -0,53 sur les longues.
+
+**Calibration Monte-Carlo (Challenge 2).**
+Erreur relative moyenne (contrôle : autre graine, $N=160\,000$), toute la plage de maturités, estimateur conditionnel, $\rho$ libre :
 
 | Modèle | Erreur | $\rho$ | $\eta$ | $H$ |
 |---|---|---|---|---|
@@ -69,7 +89,7 @@ pip install -r requirements.txt
 jupyter notebook
 ```
 
-Les deux notebooks s'exécutent de haut en bas, depuis leur propre dossier. Le Challenge 2 prend une quinzaine de minutes (sections 6.1 et 6.2 surtout). La section 7 relit les résultats déjà calculés dans `calibration/results/` ; pour relancer la calibration complète (environ 8 h 30), voir la section 8 du notebook ou `calibration/run_all.bat`.
+Les notebooks s'exécutent de haut en bas, depuis leur propre dossier. La partie 0 télécharge les cours avec `yfinance` (connexion internet nécessaire). Le Challenge 2 prend une quinzaine de minutes (sections 6.1 et 6.2 surtout). La section 7 relit les résultats déjà calculés dans `calibration/results/` ; pour relancer la calibration complète (environ 8 h 30), voir la section 8 du notebook ou `calibration/run_all.bat`.
 
 ## Références
 

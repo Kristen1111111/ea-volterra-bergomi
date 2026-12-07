@@ -13,7 +13,7 @@ Choix :
 - schéma 'exact' (Cholesky joint) ; aléas fixés (même graine à chaque évaluation) ;
 - objectif : erreur relative moyenne sur |skew|, la métrique de la partie 1 ;
 - point de départ : calibration de la formule au premier ordre (instantanée).
-Entrée  : data/skew_market_<plage>.csv (skew ATM moyen du SPX, partie 1).
+Entrée  : ../../data/skew_market_<plage>.csv (skew ATM moyen du SPX, partie 1).
 Sorties : results/logs/calib_log_<tag>_<modele>.csv (chaque évaluation, écrite au fil de l'eau),
           results/calib_results_<tag>.json (meilleurs paramètres),
           results/calib_fit_<tag>.csv (skew modèle vs marché).
@@ -24,7 +24,7 @@ from scipy.optimize import minimize, least_squares
 import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DATA_DIR = os.path.join(HERE, "data")
+DATA_DIR = os.path.join(HERE, "..", "..", "data")   # données partagées avec la partie I
 RES_DIR = os.path.join(HERE, "results")
 LOG_DIR = os.path.join(RES_DIR, "logs")
 os.makedirs(LOG_DIR, exist_ok=True)

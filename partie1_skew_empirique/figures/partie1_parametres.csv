@@ -1,0 +1,5 @@
+,maturités courtes,toute la plage
+S_2exp,"lambda1=75.67, lambda2=9.78 (1/lambda1 = 5 jours, 1/lambda2 = 1.2 mois)","lambda1=33.53, lambda2=2.19 (1/lambda1 = 11 jours, 1/lambda2 = 5.5 mois)"
+S_shifted,"c=0.714, beta=-0.707 (H équivalent -0.21)","c=0.719, beta=-0.704 (H équivalent -0.20)"
+S_frac,"c=0.510, beta=-0.270 (H équivalent 0.23)","c=0.344, beta=-0.406 (H équivalent 0.09)"
+S_exp,"c1=0.197, lambda1=15.31 (1/lambda1 = 24 jours)","c1=0.408, lambda1=5.94 (1/lambda1 = 61 jours)"
