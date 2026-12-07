@@ -5,6 +5,6 @@ __pycache__/
 Thumbs.db
 
 # fichiers générés pendant les calculs
-challenge2_pricer_calibration/calibration/results/progress.html
-challenge2_pricer_calibration/calibration/results/progress.html.tmp
-challenge2_pricer_calibration/calibration/results/calib_results_test_*.json
+partie4_calibration/results/progress.html
+partie4_calibration/results/progress.html.tmp
+partie4_calibration/results/calib_results_test_*.json

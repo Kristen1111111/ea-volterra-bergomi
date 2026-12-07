@@ -1,4 +1,4 @@
-"""Calibration des 4 modèles Volterra-Bergomi sur le skew ATM moyen du SPX (partie 1).
+"""Calibration des 4 modèles Volterra-Bergomi sur le skew ATM moyen du SPX (partie IV du rapport).
 
 Usage (depuis n'importe quel dossier) :
     python run_calibration.py --test        # chronomètre une évaluation par modèle, puis s'arrête
@@ -11,9 +11,9 @@ Choix :
 - deux grilles : courte (T <= 0.25, n_short pas) et longue (T jusqu'à 2.5, n_long pas),
   pour avoir assez de pas de log-Euler avant les maturités courtes (cf. question 6.2) ;
 - schéma 'exact' (Cholesky joint) ; aléas fixés (même graine à chaque évaluation) ;
-- objectif : erreur relative moyenne sur |skew|, la métrique de la partie 1 ;
+- objectif : erreur relative moyenne sur |skew|, la métrique de la partie I ;
 - point de départ : calibration de la formule au premier ordre (instantanée).
-Entrée  : ../../data/skew_market_<plage>.csv (skew ATM moyen du SPX, partie 1).
+Entrée  : ../data/skew_market_<plage>.csv (skew ATM moyen du SPX, partie I).
 Sorties : results/logs/calib_log_<tag>_<modele>.csv (chaque évaluation, écrite au fil de l'eau),
           results/calib_results_<tag>.json (meilleurs paramètres),
           results/calib_fit_<tag>.csv (skew modèle vs marché).
@@ -24,11 +24,11 @@ from scipy.optimize import minimize, least_squares
 import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-DATA_DIR = os.path.join(HERE, "..", "..", "data")   # données partagées avec la partie I
+DATA_DIR = os.path.join(HERE, "..", "data")   # données partagées avec la partie I
 RES_DIR = os.path.join(HERE, "results")
 LOG_DIR = os.path.join(RES_DIR, "logs")
 os.makedirs(LOG_DIR, exist_ok=True)
-sys.path.insert(0, os.path.join(HERE, ".."))   # vb_pricer_lib.py
+sys.path.insert(0, os.path.join(HERE, "..", "partie3_pricer"))   # vb_pricer_lib.py (partie III)
 from vb_pricer_lib import factor_matrices, simulate_logS, atm_skew, skew_first_order, simulate_cond, atm_skew_cond
 
 ap = argparse.ArgumentParser()
