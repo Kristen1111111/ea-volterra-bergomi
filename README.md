@@ -36,7 +36,7 @@ avec $B=\rho W+\sqrt{1-\rho^2}\ W^\perp$. Toute la dynamique est portée par le 
 | `one` | $\eta\ \varepsilon^{H-1/2}e^{-(1/2-H)t/\varepsilon}$ | oui |
 | `two` | `one` $+\ \eta_\ell\ \varepsilon^{H_\ell-1/2}e^{-(1/2-H_\ell)t/\varepsilon}$ | oui (dimension 2) |
 
-avec $\varepsilon=1/52$ et $H_\ell=0{,}45$.
+avec $\varepsilon=1/52$ et $H_\ell$ = 0,45.
 
 ## Résultats
 
@@ -64,7 +64,7 @@ Aucune loi puissance pure ne tient sur toute la plage : la pente en log-log pass
 
 ![Skew ATM de marché contre les quatre modèles calibrés](docs/img/fig_fit.png)
 
-**En bref.** Le two-factor est le meilleur compromis entre qualité d'ajustement et coût numérique, le path-dependent le plus robuste hors échantillon. Le rough ne doit son bon score qu'à un $H=0{,}30$ loin des valeurs rugueuses, et exige le simulateur exact en $O(n^3)$. Le tableau complet des 8 configurations est en annexe C du rapport et dans [`partie4_calibration/calibration_skew_atm.ipynb`](partie4_calibration/calibration_skew_atm.ipynb).
+**En bref.** Le two-factor est le meilleur compromis entre qualité d'ajustement et coût numérique, le path-dependent le plus robuste hors échantillon. Le rough ne doit son bon score qu'à un $H$ = 0,30 loin des valeurs rugueuses, et exige le simulateur exact en $O(n^3)$. Le tableau complet des 8 configurations est en annexe C du rapport et dans [`partie4_calibration/calibration_skew_atm.ipynb`](partie4_calibration/calibration_skew_atm.ipynb).
 
 ## Organisation du code
 
