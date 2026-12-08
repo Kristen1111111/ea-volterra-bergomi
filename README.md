@@ -23,16 +23,18 @@ Nous comparons quatre modèles de volatilité de Volterra-Bergomi, qui ne diffè
 
 Cadre d'Abi Jaber et Li (2025), *Volatility models in practice: Rough, Path-dependent or Markovian?* :
 
-$$dS_t = S_t\sqrt{V_t}\,dB_t,\qquad V_t=\xi_0(t)\exp\Big(X_t-\tfrac12\int_0^tK^2(s)\,ds\Big),\qquad X_t=\int_0^tK(t-s)\,dW_s,$$
+```math
+dS_t = S_t\sqrt{V_t}\ dB_t,\qquad V_t=\xi_0(t)\exp\Big(X_t-\tfrac12\int_0^tK^2(s)\ ds\Big),\qquad X_t=\int_0^tK(t-s)\ dW_s
+```
 
-avec $B=\rho W+\sqrt{1-\rho^2}\,W^\perp$. Toute la dynamique est portée par le noyau $K$ :
+avec $B=\rho W+\sqrt{1-\rho^2}\ W^\perp$. Toute la dynamique est portée par le noyau $K$ :
 
 | Modèle | Noyau $K(t)$ | Markovien |
 |---|---|---|
-| `rough` | $\eta\,t^{H-1/2}$ | non |
-| `path` | $\eta\,(t+\varepsilon)^{H-1/2}$ | non |
-| `one` | $\eta\,\varepsilon^{H-1/2}e^{-(1/2-H)t/\varepsilon}$ | oui |
-| `two` | `one` $+\ \eta_\ell\,\varepsilon^{H_\ell-1/2}e^{-(1/2-H_\ell)t/\varepsilon}$ | oui (dimension 2) |
+| `rough` | $\eta\ t^{H-1/2}$ | non |
+| `path` | $\eta\ (t+\varepsilon)^{H-1/2}$ | non |
+| `one` | $\eta\ \varepsilon^{H-1/2}e^{-(1/2-H)t/\varepsilon}$ | oui |
+| `two` | `one` $+\ \eta_\ell\ \varepsilon^{H_\ell-1/2}e^{-(1/2-H_\ell)t/\varepsilon}$ | oui (dimension 2) |
 
 avec $\varepsilon=1/52$ et $H_\ell=0{,}45$.
 
@@ -51,7 +53,7 @@ Aucune loi puissance pure ne tient sur toute la plage : la pente en log-log pass
 
 ![Formes paramétriques ajustées au skew ATM du SPX](partie1_skew_empirique/figures/fig_I1_ajustements.png)
 
-**IV. Calibration Monte-Carlo des modèles complets.** Toute la plage, estimateur conditionnel, $\rho$ libre ; erreur de contrôle sur une autre graine avec $N=160\,000$ trajectoires :
+**IV. Calibration Monte-Carlo des modèles complets.** Toute la plage, estimateur conditionnel, $\rho$ libre ; erreur de contrôle sur une autre graine avec $N=160\ 000$ trajectoires :
 
 | Modèle | Erreur | $\rho$ | $\eta$ | $H$ |
 |---|---|---|---|---|
